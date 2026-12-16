@@ -10,7 +10,7 @@
   --color-line: var(--line);
   --color-wash: var(--wash);
   --color-accent: var(--accent);
-  --color-brand: #4833e8;
+  --color-brand: #403581;
 }
 
 @keyframes signal {
@@ -25,23 +25,23 @@
 @layer base {
   :root {
     color-scheme: light;
-    --paper: #f9f9f6;
-    --panel: #fff;
-    --ink: #171722;
-    --muted: #575762;
-    --line: #e4e3e9;
-    --wash: #edebfc;
-    --accent: #4533d8;
+    --paper: #faf8f4;
+    --panel: #fffefa;
+    --ink: #242229;
+    --muted: #5c575f;
+    --line: #e2ddd7;
+    --wash: #eeeae5;
+    --accent: #483c7f;
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --paper: #16161f;
-    --panel: #20202c;
-    --ink: #f6f5fb;
-    --muted: #bdbbcb;
-    --line: #383747;
-    --wash: #302750;
-    --accent: #bfb4ff;
+    --paper: #1b1a1e;
+    --panel: #232126;
+    --ink: #f7f3ef;
+    --muted: #c2bac4;
+    --line: #403c45;
+    --wash: #302d35;
+    --accent: #c8bef4;
   }
   html {
     -webkit-font-smoothing: antialiased;
