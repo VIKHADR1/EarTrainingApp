@@ -1,9 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
+@theme inline {
+  --font-sans: 'Inter', sans-serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-accent: var(--accent);
+  --color-brand: #4833e8;
+}
+
+@keyframes signal {
+  0%, 100% { transform: scaleY(.68); }
+  50% { transform: scaleY(1); }
+}
+@keyframes appear {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @layer base {
+  :root {
+    color-scheme: light;
+    --paper: #f9f9f6;
+    --panel: #fff;
+    --ink: #171722;
+    --muted: #575762;
+    --line: #e4e3e9;
+    --wash: #edebfc;
+    --accent: #4533d8;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --paper: #16161f;
+    --panel: #20202c;
+    --ink: #f6f5fb;
+    --muted: #bdbbcb;
+    --line: #383747;
+    --wash: #302750;
+    --accent: #bfb4ff;
+  }
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+  body { background: var(--paper); color: var(--ink); }
+  button:not(:disabled), select { cursor: pointer; }
+  :root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
