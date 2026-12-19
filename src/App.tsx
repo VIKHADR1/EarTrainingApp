@@ -131,7 +131,7 @@ function Landing({go,theme,toggle,play,playing,start}:{go:(p:string)=>void;theme
           <h1 className="text-[clamp(2.65rem,7.9vw,7.4rem)] leading-[.92] font-medium tracking-[-.085em]">Train your ears.<br/>Understand <span className="text-accent">music.</span></h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4 lg:block lg:pb-1"><p className="max-w-[230px] text-base leading-relaxed text-muted">Ear training for notes, intervals, and harmony.</p><button className={`${primary} lg:mt-5`} onClick={start}>Start Training <Icon name="arrow" size={17}/></button></div>
         </div>
-        <div className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-xl bg-stage bg-[radial-gradient(ellipse_at_52%_45%,#3f72af,transparent_68%)] text-stage-ink sm:min-h-[300px] xl:min-h-[350px]">
+        <div className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-xl bg-stage bg-[radial-gradient(ellipse_at_52%_45%,var(--stage-glow),transparent_68%)] text-stage-ink sm:min-h-[300px] xl:min-h-[350px]">
           <div className="pointer-events-none absolute inset-x-0 top-0 bottom-14 sm:inset-y-0 sm:left-20 sm:right-10"><Resonance active={playing}/></div>
           <div className="relative flex items-center justify-between gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
             <button aria-label="Play middle C" onClick={play} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-mist/55 bg-stage px-3.5 text-sm font-semibold text-stage-ink transition hover:bg-brand"><Icon name={playing?'wave':'play'} size={17} className="text-mist"/> Middle C</button>
