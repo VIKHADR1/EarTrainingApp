@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 
 @theme inline {
-  --font-sans: 'Inter', sans-serif;
+  --font-sans: 'Geist', sans-serif;
+  --font-mono: 'Geist Mono', monospace;
   --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
@@ -10,7 +11,9 @@
   --color-line: var(--line);
   --color-wash: var(--wash);
   --color-accent: var(--accent);
-  --color-brand: #403581;
+  --color-brand: #d5f784;
+  --color-stage: #14251d;
+  --color-stage-ink: #f4f8e9;
 }
 
 @keyframes signal {
@@ -25,23 +28,23 @@
 @layer base {
   :root {
     color-scheme: light;
-    --paper: #faf8f4;
-    --panel: #fffefa;
-    --ink: #242229;
-    --muted: #5c575f;
-    --line: #e2ddd7;
-    --wash: #eeeae5;
-    --accent: #483c7f;
+    --paper: #f6f7ef;
+    --panel: #fdfdf7;
+    --ink: #17231c;
+    --muted: #4e5c51;
+    --line: #ccd4c8;
+    --wash: #e7eddf;
+    --accent: #2c6547;
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --paper: #1b1a1e;
-    --panel: #232126;
-    --ink: #f7f3ef;
-    --muted: #c2bac4;
-    --line: #403c45;
-    --wash: #302d35;
-    --accent: #c8bef4;
+    --paper: #121b16;
+    --panel: #1a261e;
+    --ink: #f0f5e9;
+    --muted: #b5c5b7;
+    --line: #3d5143;
+    --wash: #26392c;
+    --accent: #c5ec89;
   }
   html {
     -webkit-font-smoothing: antialiased;

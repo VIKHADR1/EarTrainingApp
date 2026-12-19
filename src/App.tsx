@@ -7,11 +7,11 @@ const paths: Record<string, string> = {
 function Icon({name, size=20, className=''}:{name:string;size?:number;className?:string}) {
   return <svg aria-hidden="true" className={className} width={size} height={size} viewBox="0 0 24 24" fill={name==='play'?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name] || paths.wave}/></svg>
 }
-const wrap='mx-auto w-full max-w-[1336px] px-6 sm:px-10 xl:px-14'
-const subtle='inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition hover:bg-wash'
-const primary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg bg-brand px-5 text-sm font-semibold text-white transition hover:bg-[#3926cd] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-55'
-const secondary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg border border-line bg-panel px-5 text-sm font-semibold transition hover:bg-wash active:scale-[.98]'
-const eyebrow='text-sm font-semibold uppercase tracking-[.15em] text-accent'
+const wrap='mx-auto w-full max-w-[1392px] px-6 sm:px-10 xl:px-16'
+const subtle='inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-wash'
+const primary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-[#6e853e] bg-brand px-5 text-sm font-semibold text-stage transition hover:bg-[#e3ffa5] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-55'
+const secondary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-line px-5 text-sm font-semibold transition hover:bg-wash active:scale-[.98]'
+const eyebrow='font-mono text-sm font-medium uppercase tracking-[.08em] text-accent'
 const heading='text-[clamp(2rem,4.4vw,3.15rem)] leading-[1.07] font-semibold tracking-[-.065em]'
 const field='mt-2 min-h-12 w-full rounded-lg border border-line bg-paper px-4 text-sm text-ink'
 const notes=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']
@@ -29,38 +29,36 @@ type Question={prompt:string;options:string[];correct:string;tones:number[][];hi
 const getDay=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`
 
 function Logo({onClick}:{onClick:()=>void}) {
-  return <button onClick={onClick} aria-label="Aural home" className="inline-flex min-h-11 items-center gap-2.5 text-[25px] leading-none font-bold tracking-[-.065em]"><span className="grid size-9 place-items-center rounded-[10px] bg-brand text-white"><Icon name="wave" size={23}/></span>aural<span className="-ml-2 text-accent">.</span></button>
+  return <button onClick={onClick} aria-label="Aural home" className="inline-flex min-h-11 items-center gap-2 text-[27px] leading-none font-semibold tracking-[-.07em]"><span className="grid size-8 place-items-center rounded-full bg-stage text-brand ring-1 ring-line"><Icon name="wave" size={20}/></span>aural</button>
 }
-function Wave({active=false, hero=false}:{active?:boolean;hero?:boolean}) {
-  if(!hero) return <div aria-hidden="true" className="flex h-20 items-center justify-center gap-[4px] overflow-hidden">{Array.from({length:49},(_,i)=><span key={i} className="w-[4px] shrink rounded-full bg-current" style={{height:5+Math.abs(Math.sin(i*1.5))*(12+48*Math.exp(-((i-24)**2)/145)),opacity:.35+Math.abs(Math.cos(i))*.6,animation:active?`signal ${.38+(i%8)*.1}s ease-in-out ${i*-.03}s infinite`:undefined}}/>)}</div>
-  return <svg viewBox="0 0 600 460" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
-    <defs>
-      <linearGradient id="violet" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stopColor="#232033"/><stop offset=".55" stopColor="#332a50"/><stop offset="1" stopColor="#282235"/></linearGradient>
-      <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#c5baff" strokeOpacity=".08" strokeWidth="1"/></pattern>
-      <radialGradient id="glow"><stop stopColor="#7a64ae" stopOpacity=".62"/><stop offset="1" stopColor="#68548f" stopOpacity="0"/></radialGradient>
-      <linearGradient id="waveTint"><stop stopColor="#8b6bff" stopOpacity=".3"/><stop offset=".47" stopColor="#e0d1ff"/><stop offset=".78" stopColor="#b69bff"/><stop offset="1" stopColor="#a185ff" stopOpacity=".55"/></linearGradient>
-    </defs>
-    <rect width="600" height="460" fill="url(#violet)"/><ellipse cx="310" cy="217" rx="340" ry="220" fill="url(#glow)"/><rect width="600" height="460" fill="url(#grid)"/>
-    {[58,85,112,140,167,194].map(r=><circle key={r} cx="315" cy="212" r={r} fill="none" stroke="#c7afff" strokeOpacity=".18" strokeDasharray={r===112?'3 5':undefined}/>)}
-    <path d="M0 212h600M315 43v321" stroke="#dbcdff" strokeOpacity=".25" strokeDasharray="4 5"/>
-    <g style={{transformOrigin:'315px 212px',animation:active?'signal .85s ease-in-out infinite':undefined}}>
-      {Array.from({length:33},(_,i)=>{
-        const d=Array.from({length:149},(_,j)=>{const x=j*4.2-12;const env=22+69*Math.exp(-((x-320)**2)/13000)+27*Math.exp(-((x-515)**2)/4900);const y=212+Math.sin(x*.023+i*.103)*(env*(.28+i*.026))+Math.sin(x*.046+i*.12)*env*.34;return `${j?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`}).join(' ')
-        return <path key={i} d={d} fill="none" stroke="url(#waveTint)" strokeWidth={i%8===0?1.2:.72} opacity={.27+i*.017}/>
+function Wave({active=false}:{active?:boolean}) {
+  return <div aria-hidden="true" className="flex h-20 items-center justify-center gap-[4px] overflow-hidden">{Array.from({length:49},(_,i)=><span key={i} className="w-[4px] shrink rounded-full bg-current" style={{height:5+Math.abs(Math.sin(i*1.5))*(12+48*Math.exp(-((i-24)**2)/145)),opacity:.35+Math.abs(Math.cos(i))*.6,animation:active?`signal ${.38+(i%8)*.1}s ease-in-out ${i*-.03}s infinite`:undefined}}/>)}</div>
+}
+function Resonance({active=false}:{active?:boolean}) {
+  return <svg viewBox="0 0 800 360" className="h-full w-full" aria-hidden="true" fill="none">
+    <path d="M24 180h752M400 16v328" stroke="#98bd98" strokeOpacity=".32" strokeDasharray="3 7"/>
+    <g style={{transformOrigin:'400px 180px',animation:active?'signal .95s ease-in-out infinite':undefined}}>
+      {Array.from({length:30},(_,i)=>{
+        const d=Array.from({length:145},(_,j)=>{
+          const t=j*Math.PI/72, phase=i*.104
+          const x=400+(86+i*8.5)*Math.cos(t)+31*Math.cos(3*t+phase)
+          const y=180+(32+i*3.7)*Math.sin(t+phase)+22*Math.sin(3*t)
+          return `${j?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`
+        }).join(' ')
+        return <path key={i} d={`${d}Z`} stroke={i%5===0?'#d5f784':'#a5d3a2'} strokeWidth={i%5===0?1.6:1} opacity={.26+i*.018}/>
       })}
-      {Array.from({length:95},(_,i)=>{const x=i*6.5;const h=(5+Math.abs(Math.sin(i*1.73))*42)*(.32+.68*Math.exp(-((x-310)**2)/22000));return <path key={i} d={`M${x} ${212-h}v${h*2}`} stroke="#d8c8ff" strokeWidth="1.1" opacity={.24+(i%5)*.07}/>})}
     </g>
-    {[[100,212],[315,127],[453,212],[510,318]].map(([x,y])=><g key={x}><circle cx={x} cy={y} r="5" stroke="#dfd2ff" fill="#6242dd"/><circle cx={x} cy={y} r="1.5" fill="#fff"/></g>)}
+    <circle cx="400" cy="180" r="4" fill="#d5f784"/><path d="M24 173v14m752-14v14" stroke="#98bd98"/>
   </svg>
 }
 
-function Piano({selected='', onNote, decorative=false}:{selected?:string;onNote?:(n:string)=>void;decorative?:boolean}) {
-  const whites=decorative?['C','D','E','F','G','A','B','C','D','E','F','G','A','B']:['C','D','E','F','G','A','B']
+function Piano({selected='', onNote}:{selected?:string;onNote?:(n:string)=>void}) {
+  const whites=['C','D','E','F','G','A','B']
   const blacks:Record<string,string>={C:'C♯',D:'D♯',F:'F♯',G:'G♯',A:'A♯'}
-  return <div className={`relative flex ${decorative?'h-12 gap-[2px]':'h-24 gap-0.5 rounded-lg bg-[#26233e] p-0.5'}`} aria-hidden={decorative||undefined}>
+  return <div className="relative flex h-24 gap-0.5 rounded-lg bg-stage p-0.5">
     {whites.map((n,i)=><div key={i} className="relative min-w-0 flex-1">
-      {decorative?<div className={`h-full rounded-b-[3px] ${i===7?'bg-[#9e87ff]':'bg-[#f0edff]'}`}/>:<button aria-pressed={selected===n} onClick={()=>onNote?.(n)} className={`flex h-full w-full items-end justify-center rounded-b-md pb-2 text-sm font-semibold text-[#191529] ${selected===n?'bg-[#b5a5ff]':'bg-white hover:bg-[#e8e1ff]'}`}>{n}</button>}
-      {blacks[n]&&(decorative?<span className="absolute top-0 -right-[32%] z-10 h-[63%] w-[58%] rounded-b-[2px] bg-[#231655]"/>:<button aria-label={blacks[n]} aria-pressed={selected===blacks[n]} onClick={()=>onNote?.(blacks[n])} className={`absolute top-0 -right-[32%] z-10 h-[64%] w-[60%] rounded-b-md text-white ${selected===blacks[n]?'bg-brand':'bg-[#26233e] hover:bg-[#493a75]'}`}/>)}
+      <button aria-pressed={selected===n} onClick={()=>onNote?.(n)} className={`flex h-full w-full items-end justify-center rounded-b-md pb-2 text-sm font-semibold text-stage ${selected===n?'bg-brand':'bg-white hover:bg-[#e7efdc]'}`}>{n}</button>
+      {blacks[n]&&<button aria-label={blacks[n]} aria-pressed={selected===blacks[n]} onClick={()=>onNote?.(blacks[n])} className={`absolute top-0 -right-[32%] z-10 h-[64%] w-[60%] rounded-b-md ring-1 ring-stage focus-visible:outline-[#78934e] ${selected===blacks[n]?'bg-brand':'bg-stage hover:bg-[#37533e]'}`}/>}
     </div>)}
   </div>
 }
@@ -128,25 +126,24 @@ function Landing({go,theme,toggle,play,playing,start}:{go:(p:string)=>void;theme
       </div>
     </header>
     <main>
-      <section className={`${wrap} grid items-center gap-10 pt-12 pb-16 lg:grid-cols-[1fr_1.04fr] lg:gap-13 lg:pt-[58px] lg:pb-[76px]`}>
-        <div className="min-w-0">
-          <h1 className="text-[clamp(2.55rem,8.8vw,4.65rem)] leading-[1.01] font-semibold tracking-[-.079em] lg:text-[clamp(3.2rem,5.16vw,4.65rem)]">Train Your Ears.<br/>Understand Music.</h1>
-          <p className="mt-5 max-w-[375px] text-[17px] leading-relaxed text-muted">Ear training for notes, intervals, and harmony.</p>
-          <button className={`${primary} mt-7`} onClick={start}>Start Training <Icon name="arrow" size={17}/></button>
+      <section className={`${wrap} pt-10 pb-11 sm:pt-14 xl:pt-16`}>
+        <div className="mb-8 grid items-end gap-5 sm:mb-9 lg:grid-cols-[minmax(0,1fr)_230px] xl:grid-cols-[minmax(0,1fr)_284px]">
+          <h1 className="text-[clamp(2.65rem,7.9vw,7.4rem)] leading-[.92] font-medium tracking-[-.085em]">Train your ears.<br/>Understand <span className="text-accent">music.</span></h1>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-4 lg:block lg:pb-1"><p className="max-w-[230px] text-base leading-relaxed text-muted">Ear training for notes, intervals, and harmony.</p><button className={`${primary} lg:mt-5`} onClick={start}>Start Training <Icon name="arrow" size={17}/></button></div>
         </div>
-        <div className="relative isolate h-[365px] overflow-hidden rounded-[18px] bg-[#282235] text-white sm:h-[450px] lg:h-[468px]">
-          <Wave active={playing} hero/>
-          <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#211c2d] via-[#211c2d]/95 to-transparent px-5 pt-7 pb-5 sm:px-7 sm:pb-7">
-            <div className="mb-3 flex items-center gap-3"><button aria-label="Play middle C" onClick={play} className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-[#403581] transition hover:bg-[#e3dbff]"><Icon name={playing?'wave':'play'} size={18}/></button><p className="text-sm font-semibold">Middle C</p></div>
-            <Piano decorative/>
+        <div className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-xl bg-stage bg-[radial-gradient(ellipse_at_52%_45%,#294632,transparent_68%)] text-stage-ink sm:min-h-[300px] xl:min-h-[350px]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 bottom-14 sm:inset-y-0 sm:left-20 sm:right-10"><Resonance active={playing}/></div>
+          <div className="relative flex items-center justify-between gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
+            <button aria-label="Play middle C" onClick={play} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#8aa88c] bg-stage px-3.5 text-sm font-semibold text-stage-ink transition hover:bg-[#314b36]"><Icon name={playing?'wave':'play'} size={17} className="text-brand"/> Middle C</button>
+            <span className="font-mono text-sm text-[#c9dfc8]">261.63 Hz</span>
           </div>
         </div>
       </section>
       <section id="features" className="scroll-mt-4 border-y border-line">
-        <div className={`${wrap} pt-12 pb-14 lg:pt-[52px] lg:pb-[58px]`}>
+        <div className={`${wrap} grid gap-6 py-10 md:grid-cols-[.73fr_1.27fr] md:py-13`}>
           <h2 className={heading}>What you’ll train</h2>
-          <div className="mt-6 grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-5">
-            {features.map(f=><button key={f.id} onClick={()=>go(`preview:${f.id}`)} className="group flex min-h-14 min-w-0 items-center gap-3 border-t border-line py-3 text-left transition hover:border-accent hover:text-accent"><Icon name={f.icon} size={20} className="shrink-0 text-accent"/><span className="flex-1 text-sm font-semibold">{f.name}</span><Icon name="arrow" size={16} className="shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent"/></button>)}
+          <div className="divide-y divide-line border-y border-line">
+            {features.map((f,i)=><button key={f.id} onClick={()=>go(`preview:${f.id}`)} className="group flex min-h-14 w-full items-center gap-4 py-3 text-left transition hover:text-accent"><span className="font-mono text-sm text-muted">0{i+1}</span><Icon name={f.icon} size={20} className="shrink-0 text-accent"/><span className="flex-1 text-base font-semibold">{f.name}</span><Icon name="arrow" size={16} className="shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent"/></button>)}
           </div>
         </div>
       </section>
@@ -161,7 +158,7 @@ function Landing({go,theme,toggle,play,playing,start}:{go:(p:string)=>void;theme
 }
 
 function Meter({value,label}:{value:number;label:string}) {
-  return <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-wash"><div className="h-full rounded-full bg-brand transition-[width] duration-400" style={{width:`${value}%`}}/></div>
+  return <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-wash"><div className="h-full rounded-full bg-accent transition-[width] duration-400" style={{width:`${value}%`}}/></div>
 }
 function Stat({label,value,icon}:{label:string;value:string|number;icon?:string}) {
   return <div className="min-w-0"><p className="flex items-center gap-2 text-sm text-muted">{icon&&<Icon name={icon} size={17}/>} {label}</p><p className="mt-2 text-3xl font-semibold tracking-[-.055em]">{value}</p></div>
@@ -175,14 +172,13 @@ function Frame({children,go,theme,toggle}:{children:ReactNode;go:(p:string)=>voi
 const modes=['Light','Dark','System'] as const
 type Mode=typeof modes[number]
 const nav=[['dashboard','Overview','home'],['tracks','Tracks','chord'],['absolute','Absolute Pitch','target'],['progress','Progress','chart'],['settings','Settings','settings']]
-function Shell({children,page,go,name}:{children:ReactNode;page:string;go:(p:string)=>void;name:string}) {
-  return <div className="min-h-screen md:grid md:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[234px_minmax(0,1fr)]">
-    <aside className="border-b border-line bg-panel md:sticky md:top-0 md:flex md:h-screen md:flex-col md:border-r md:border-b-0">
-      <div className="flex min-h-[67px] items-center justify-between px-5 md:px-6"><Logo onClick={()=>go('landing')}/><span className="text-sm font-medium text-muted md:hidden">{name || 'Guest'}</span></div>
-      <nav aria-label="Practice navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel p-1 md:static md:mt-7 md:grid-cols-1 md:gap-1 md:border-0 md:px-3 xl:px-4">{nav.map(([id,label,icon])=><button key={id} aria-current={page===id?'page':undefined} className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1 text-center text-sm font-medium leading-tight wrap-anywhere transition md:flex-row md:justify-start md:gap-3 md:px-3 ${page===id?'bg-wash text-accent':'text-muted hover:bg-wash'}`} onClick={()=>go(id)}><Icon name={icon} size={19}/>{label}</button>)}</nav>
-      <div className="mt-auto hidden items-center gap-3 px-5 pb-6 md:flex"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-wash font-semibold text-accent">{(name||'G')[0].toUpperCase()}</span><p className="truncate text-sm font-semibold">{name||'Guest'}</p></div>
-    </aside>
-    <main className="mx-auto w-full max-w-[1150px] px-5 pt-8 pb-24 sm:px-10 md:pt-12 md:pb-12 xl:px-14">{children}</main>
+function Shell({children,page,go}:{children:ReactNode;page:string;go:(p:string)=>void}) {
+  return <div className="min-h-screen">
+    <header className="border-b border-line"><div className={`${wrap} flex min-h-[70px] items-center justify-between gap-5`}>
+      <Logo onClick={()=>go('landing')}/>
+      <nav aria-label="Practice navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel px-1 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] md:static md:flex md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 lg:gap-2">{nav.map(([id,label,icon])=><button key={id} aria-current={page===id?'page':undefined} className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1 text-center text-sm font-medium leading-tight wrap-anywhere transition md:flex-row md:gap-2 md:px-3 lg:px-4 ${page===id?'bg-wash text-ink':'text-muted hover:bg-wash'}`} onClick={()=>go(id)}><Icon name={icon} size={17}/>{label}</button>)}</nav>
+    </div></header>
+    <main className={`${wrap} pt-8 pb-28 sm:pt-11 md:pb-14`}>{children}</main>
   </div>
 }
 const acc=(values:Result[])=>values.length?Math.round(values.filter(r=>r.given===r.correct).length/values.length*100):0
@@ -213,34 +209,36 @@ function Trend({results,monthly=false}:{results:Result[];monthly?:boolean}) {
     return {label:d.toLocaleDateString(undefined,monthly?{month:'short'}:{weekday:'short'}),value:monthly?acc(attempts):Number(avg(attempts)),count:attempts.length}
   })
   const max=monthly?100:Math.max(5,...points.map(p=>p.value))
-  return <div className="mt-5 flex gap-1 sm:gap-3" role="list" aria-label={monthly?'Monthly pitch accuracy':'Daily average response time'}>{points.map((p,i)=><div role="listitem" aria-label={`${p.label}: ${p.count?`${p.value}${monthly?'%':' seconds'}`:'no attempts'}`} key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1"><span className="text-[12px] text-muted">{p.count?`${p.value}${monthly?'%':'s'}`:'—'}</span><div className="relative flex h-25 w-full max-w-12 items-end rounded-md bg-wash"><div className="w-full rounded-md bg-brand" style={{height:`${(p.value/max)*100}%`}}/></div><span className="text-[12px] text-muted">{p.label}</span></div>)}</div>
+  return <div className="mt-5 flex gap-1 sm:gap-3" role="list" aria-label={monthly?'Monthly pitch accuracy':'Daily average response time'}>{points.map((p,i)=><div role="listitem" aria-label={`${p.label}: ${p.count?`${p.value}${monthly?'%':' seconds'}`:'no attempts'}`} key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1"><span className="text-[12px] text-muted">{p.count?`${p.value}${monthly?'%':'s'}`:'—'}</span><div className="relative flex h-25 w-full max-w-12 items-end rounded-md bg-wash"><div className="w-full rounded-md bg-accent" style={{height:`${(p.value/max)*100}%`}}/></div><span className="text-[12px] text-muted">{p.label}</span></div>)}</div>
 }
 function Exercise({id,index,total,q,answer,setAnswer,submit,next,back,playing,listen,listenAnswer,audioError,feedback,hint,setHint}:{id:string;index:number;total:number;q:Question;answer:string[];setAnswer:(v:string[])=>void;submit:()=>void;next:()=>void;back:()=>void;playing:boolean;listen:()=>void;listenAnswer:(submitted:boolean)=>void;audioError:string;feedback:Result|null;hint:boolean;setHint:(v:boolean)=>void}) {
   const isProgression=id==='progressions'
   const need=isProgression?3:1
   const correct=feedback?.given===feedback?.correct
   const set=(o:string)=>setAnswer(isProgression?[...answer,o].slice(0,3):[o])
-  return <main className="mx-auto w-full max-w-[730px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9">
+  return <main className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><button className={subtle} onClick={back}><Icon name="back" size={17}/> Exit</button><span className="text-sm font-semibold text-muted">Question {index+1} of {total}</span></div>
     <Meter value={Math.round((index+(feedback?1:0))/total*100)} label="Session progress"/>
-    <h1 className="mt-9 text-center text-[clamp(1.8rem,5vw,2.65rem)] leading-[1.12] font-semibold tracking-[-.05em]">{q.prompt}</h1>
-    <div className="mt-6 border-b border-line pb-6 text-center">
-      <div className="mb-4 text-accent"><Wave active={playing}/></div>
-      <div className="flex flex-wrap items-center justify-center gap-3"><button onClick={listen} className={`${primary} rounded-full`}><Icon name="play" size={17}/>{playing?'Playing audio':'Play audio'}</button><button onClick={listen} className={subtle}><Icon name="replay" size={17}/> Replay</button></div>
+    <h1 className="mt-9 text-[clamp(1.8rem,5vw,3.1rem)] leading-[1.12] font-semibold tracking-[-.055em]">{q.prompt}</h1>
+    <div className="mt-6 grid gap-6 md:grid-cols-[.9fr_1.1fr] md:items-start md:gap-10">
+    <div className="rounded-xl bg-stage px-4 py-6 text-center text-stage-ink sm:py-8">
+      <div className="mb-4 text-brand"><Wave active={playing}/></div>
+      <div className="flex flex-wrap items-center justify-center gap-2"><button onClick={listen} className={`${primary} focus-visible:outline-brand`}><Icon name="play" size={17}/>{playing?'Playing audio':'Play audio'}</button><button onClick={listen} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-[#314b36]"><Icon name="replay" size={17}/> Replay</button></div>
       {audioError&&<p role="status" className="mt-3 text-sm">{audioError}</p>}
     </div>
-    {!feedback?<div className="mt-6">
+    {!feedback?<div className="min-w-0 md:pt-2">
       {isProgression&&<p className="mb-3 text-sm font-semibold">Add the chords in order.</p>}
       {isProgression&&<div className="mb-3 grid grid-cols-3 gap-2">{Array.from({length:3},(_,i)=><button key={i} aria-label={`Remove chord ${i+1}${answer[i]?`: ${answer[i]}`:''}`} disabled={!answer[i]} className={`${secondary} ${answer[i]?'bg-wash text-accent':'text-muted'}`} onClick={()=>setAnswer(answer.filter((_,j)=>j!==i))}>{answer[i]||`Chord ${i+1}`}</button>)}</div>}
       <div className="flex flex-wrap gap-2">{q.options.map(o=><button key={o} aria-pressed={!isProgression?answer.includes(o):undefined} disabled={isProgression&&answer.length===3} onClick={()=>set(o)} className={`${secondary} min-h-11 disabled:opacity-55 ${!isProgression&&answer.includes(o)?'border-accent bg-wash text-accent':''}`}>{o}</button>)}</div>
       {(id==='notes'||id==='absolute')&&<div className="mt-4"><Piano selected={answer[0]} onNote={n=>{if(q.options.includes(n))set(n)}}/></div>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2"><button onClick={()=>setHint(!hint)} aria-expanded={hint} className={`${subtle} text-accent`}><Icon name="bulb" size={18}/> {hint?'Hide hint':'Hint'}</button><button className={primary} disabled={answer.length!==need} onClick={submit}>Submit answer <Icon name="arrow" size={17}/></button></div>
       {hint&&<p role="status" className="mt-3 rounded-lg bg-wash p-3 text-sm">{q.hint}</p>}
-    </div>:<div aria-live="polite" className="mt-6 animate-[appear_.22s_ease-out] py-2">
+    </div>:<div aria-live="polite" className="min-w-0 animate-[appear_.22s_ease-out] py-2">
       <h2 className="flex items-center gap-2 text-lg font-semibold"><span className={`grid size-7 place-items-center rounded-full ${correct?'bg-[#d6f4e2] text-[#135935]':'bg-[#fae3d9] text-[#812e21]'}`}><Icon name={correct?'check':'close'} size={16}/></span>{correct?'That’s right.':'Not quite.'}</h2>
       {correct?<p className="mt-3 text-sm text-muted">Answer: <strong className="text-ink">{feedback.correct}</strong></p>:<div className="mt-3 grid gap-2 sm:grid-cols-2"><p className="text-sm text-muted">You chose: <strong className="text-ink">{feedback.given}</strong></p><p className="text-sm text-muted">Correct: <strong className="text-ink">{feedback.correct}</strong></p></div>}
       {!correct&&<p className="mt-3 text-sm text-muted">{q.hint}</p>}<div className="mt-4 flex flex-wrap gap-2">{!correct&&<><button className={secondary} onClick={()=>listenAnswer(false)}><Icon name="head" size={17}/> Hear correct answer</button><button className={secondary} onClick={()=>listenAnswer(true)}>Hear your answer</button></>}<button className={`${primary} sm:ml-auto`} autoFocus onClick={next}>{index+1===total?'See results':'Next question'} <Icon name="arrow" size={17}/></button></div>
     </div>}
+    </div>
   </main>
 }
 
@@ -334,7 +332,21 @@ export default function App() {
   else if(page==='summary')view=<Frame go={go} theme={theme} toggle={toggle}><main className="mx-auto max-w-[730px] px-5 py-12 sm:px-8 sm:py-16"><Title title={sessionType==='placement'?'Placement results':'Session results'} description={sessionType==='placement'?`Recommended next: ${acc(session)>=67?'Intervals':'Notes in a Key'}.`:tracks.filter(t=>session.some(r=>r.id===t.id)).map(t=>t.name).join(', ')}/><div className="mt-6 grid grid-cols-2 gap-5 border-y border-line py-5 sm:grid-cols-3"><Stat label="Accuracy" value={`${acc(session)}%`}/><Stat label="Questions completed" value={`${session.length}/${total}`}/><Stat label="Avg. response" value={`${avg(session)}s`}/></div><p className="mt-4 text-sm text-muted">{session.filter(r=>r.given===r.correct).length} correct · {session.filter(r=>r.given!==r.correct).length} incorrect</p>{session.some(r=>r.given!==r.correct)&&<section className="mt-5"><h2 className="font-semibold">To review</h2><Mistakes results={session}/></section>}<div className="mt-7 flex flex-wrap gap-3"><button className={secondary} onClick={()=>go(sessionType==='preview'?'landing':sessionType==='placement'?'dashboard':'progress')}>Finish</button><button className={primary} onClick={()=>sessionType==='preview'?startFlow():sessionType==='placement'?start(acc(session)>=67?'intervals':'notes'):start(sessionId)}>Continue <Icon name="arrow" size={17}/></button></div></main></Frame>
   else {
     let inner:ReactNode
-    if(page==='dashboard')inner=<><Title title={name?`Welcome, ${name}`:'Practice overview'}/><section className="mt-8 flex flex-wrap items-end justify-between gap-5 border-y border-line py-6"><div><p className={eyebrow}>Today’s practice</p><h2 className="mt-2 text-3xl font-semibold tracking-[-.04em]">{tracks.find(t=>t.id===nextId)?.name}</h2></div><button className={primary} onClick={()=>start(nextId)}>Continue Training <Icon name="arrow" size={17}/></button></section><div className="mt-7 grid grid-cols-2 gap-5 border-b border-line pb-6 sm:grid-cols-3"><Stat label="Streak" icon="fire" value={`${streak(history)} days`}/><Stat label="Daily practice" icon="clock" value={`${minutes} / ${goal} min`}/><Stat label="Accuracy" icon="chart" value={`${acc(history)}%`}/></div><section className="mt-7"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-semibold tracking-tight">Learning tracks</h2><button className={`${subtle} text-accent`} onClick={()=>go('tracks')}>All tracks <Icon name="arrow" size={16}/></button></div><TrackRows items={[tracks[0],tracks[2],tracks[5]]} results={history} start={start}/></section>{weak&&acc(history.filter(r=>r.id===weak.id))<100&&<p className="mt-5 text-sm text-muted">Skill to revisit: <strong className="text-ink">{weak.name}</strong></p>}</>
+    if(page==='dashboard')inner=<>
+      <Title title="Today’s practice"/>
+      <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(215px,.47fr)] lg:gap-10">
+        <section className="relative isolate flex min-h-56 items-end overflow-hidden rounded-xl bg-stage p-5 text-stage-ink sm:p-8">
+          <div className="pointer-events-none absolute inset-y-0 -right-[16%] w-[96%] opacity-65 sm:-right-[11%] sm:w-[83%]"><Resonance/></div>
+          <div className="absolute inset-0 bg-linear-to-r from-stage via-stage/65 to-transparent"/>
+          <div className="relative"><h2 className="text-[clamp(2rem,5.4vw,4.1rem)] leading-[.98] font-medium tracking-[-.065em]">{tracks.find(t=>t.id===nextId)?.name}</h2><button className={`${primary} mt-5 focus-visible:outline-brand`} onClick={()=>start(nextId)}><Icon name="play" size={16}/> Continue Training</button></div>
+        </section>
+        <div className="divide-y divide-line border-y border-line">
+          {[['Streak',`${streak(history)} days`,'fire'],['Daily practice',`${minutes} / ${goal} min`,'clock'],['Accuracy',`${acc(history)}%`,'chart']].map(([label,value,icon])=><div key={label} className="flex min-h-[72px] items-center justify-between gap-3 py-3"><span className="flex items-center gap-2 text-sm text-muted"><Icon name={icon} size={17}/>{label}</span><strong className="text-base font-semibold tabular-nums">{value}</strong></div>)}
+        </div>
+      </div>
+      <section className="mt-10"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl font-semibold tracking-tight">Learning tracks</h2><button className={`${subtle} text-accent`} onClick={()=>go('tracks')}>All tracks <Icon name="arrow" size={16}/></button></div><TrackRows items={[tracks[0],tracks[2],tracks[5]]} results={history} start={start}/></section>
+      {weak&&acc(history.filter(r=>r.id===weak.id))<100&&<p className="mt-5 text-sm text-muted">Skill to revisit: <strong className="text-ink">{weak.name}</strong></p>}
+    </>
     else if(page==='tracks')inner=<><Title title="Learning tracks"/><h2 className="mt-8 mb-3 text-xl font-semibold">Relative Pitch</h2><TrackRows items={tracks.slice(0,5)} results={history} start={start}/><h2 className="mt-7 mb-3 text-xl font-semibold">Independent practice</h2><TrackRows items={tracks.slice(5)} results={history} start={start}/><details className="mt-4 text-sm text-muted"><summary className="flex min-h-11 cursor-pointer items-center gap-2"><Icon name="lock" size={17}/> Level 2 requirements</summary><p className="pb-3">Answer at least 5 questions in a skill with 70% accuracy.</p></details></>
     else if(page==='absolute')inner=<><Title label="Independent training track" title="Absolute Pitch." description="Recognize a note by its pitch alone, without a reference tone."/><section className="mt-7 border-y border-line py-6"><div className="flex flex-wrap items-center justify-between gap-4"><Stat label="Current level" value={absolute.length>=5&&acc(absolute)>=70?'02 · Developing':'01 · Foundations'}/><button className={primary} onClick={()=>start('absolute')}>Identify notes <Icon name="arrow" size={17}/></button></div><p className="mt-5 mb-2 text-sm text-muted">Training accuracy · {acc(absolute)}%</p><Meter value={acc(absolute)} label="Absolute Pitch accuracy"/></section><h2 className="mt-7 text-xl font-semibold">Recognized notes</h2><div className="mt-3 flex flex-wrap gap-2">{notes.map(n=><span key={n} className={`grid size-11 place-items-center rounded-full text-sm font-semibold ${absolute.some(r=>r.given===n&&r.correct===n)?'bg-wash text-accent':'text-muted'}`}>{n}</span>)}</div><div className="mt-7 grid gap-6 sm:grid-cols-2"><section className="border-t border-line pt-5"><h2 className="font-semibold">Commonly confused notes</h2><Mistakes results={absolute}/></section><section className="border-t border-line pt-5"><h2 className="font-semibold">Monthly benchmarks</h2><Trend results={absolute} monthly/></section></div></>
     else if(page==='progress')inner=<><div className="flex flex-wrap items-end justify-between gap-4"><Title label="Listening analytics" title="Your progress." description="See how your ear is developing, one practice session at a time."/><button className={primary} onClick={()=>start(nextId)}>Fix My Weaknesses <Icon name="arrow" size={17}/></button></div><div className="my-6 grid grid-cols-2 gap-5 border-y border-line py-6 sm:grid-cols-3"><Stat label="Overall mastery" value={`${acc(history)}%`}/><Stat label="Practice streak" value={`${streak(history)} days`}/><Stat label="Avg. response" value={`${avg(history)}s`}/></div><h2 className="mb-3 text-xl font-semibold">Mastery by skill</h2><TrackRows items={tracks} results={history} start={start}/><div className="mt-7 grid gap-6 lg:grid-cols-2"><section className="border-t border-line pt-5"><h2 className="font-semibold">Response-time trend</h2><Trend results={history}/></section><section className="border-t border-line pt-5"><h2 className="font-semibold">Absolute-pitch benchmarks</h2><Trend results={absolute} monthly/></section><section className="border-t border-line pt-5 lg:col-span-2"><h2 className="font-semibold">Common mistakes and confusing pairs</h2><Mistakes results={history}/></section></div></>
@@ -344,7 +356,7 @@ export default function App() {
       <section className="py-5"><h2 className="text-xl font-semibold">Account</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Profile name<input className={field} value={name} onChange={e=>setName(e.target.value)}/></label><label className="text-sm font-semibold">Email<input className={field} type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label></div><p className="mt-3 text-sm text-muted">Profile and preferences are temporary. Password and account changes aren’t available in this prototype.</p><button className={`${subtle} mt-2 text-accent`} onClick={()=>{setName('');setEmail('');setHistory([]);go('landing')}}>End local session and clear practice history</button></section>
       <section className="py-5"><h2 className="text-xl font-semibold">Preferences</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Timezone<input className={field} value={zone} onChange={e=>setZone(e.target.value)}/></label><label className="text-sm font-semibold">Your instrument<select className={field} value={practiceInstrument} onChange={e=>setPracticeInstrument(e.target.value)}>{['Piano','Guitar','Voice','Strings','Wind / Brass','Other'].map(n=><option key={n}>{n}</option>)}</select></label><label className="text-sm font-semibold">Daily practice goal<select className={field} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[5,10,15,20].map(n=><option key={n} value={n}>{n} minutes</option>)}</select></label><label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="size-5 accent-brand" checked={!motion} onChange={e=>setMotion(!e.target.checked)}/> Reduce animations</label></div></section>
     </div></>
-    view=<Shell page={page} go={go} name={name}>{inner}</Shell>
+    view=<Shell page={page} go={go}>{inner}</Shell>
   }
   return <div tabIndex={-1} ref={content} className="min-h-screen outline-none transition-colors">{view}</div>
 }
