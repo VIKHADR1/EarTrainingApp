@@ -1,362 +1,1179 @@
-import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, type Result, type Question, type Kind, type Settings } from "./api/client";
+import { acc, avg, streak, mastery } from "./features/stats";
+import { instruments, sound, stop, unlock, preload } from "./audio/player";
+import type { FormEvent, ReactNode } from "react";
 
-const paths: Record<string, string> = {
-  wave:'M2 12h3l3-7 4 14 4-13 3 6h3', arrow:'M4 12h15m-6-6 6 6-6 6', back:'M20 12H5m6-6-6 6 6 6', down:'M12 4v15m-6-6 6 6 6-6', head:'M3 14v-2a9 9 0 0 1 18 0v2M3 14v3a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2Zm18 0v3a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2Z', note:'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z', interval:'M4 16v4h4m12-12V4h-4M4 20l6-6m4-4 6-6', chord:'m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5', progression:'M3 18h4l4-6h4l5-6m-5 0h5v5', target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-4 0a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-5 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z', play:'m9 5 11 7-11 7Z', pause:'M9 5v14m6-14v14', replay:'M4 11a8 8 0 1 1 1 6M4 5v6h6', home:'m3 11 9-8 9 8v9h-6v-6H9v6H3Z', chart:'M4 4v16h16M8 15l4-4 3 2 5-6', settings:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6', moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z', sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2m12-7a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z', check:'m5 12 4 4L19 6', close:'m6 6 12 12M18 6 6 18', bulb:'M9 18h6m-5 3h4M9 15c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7Z', lock:'M6 10h12v10H6Zm2 0V7a4 4 0 1 1 8 0v3', clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v5l3 2', fire:'M12 22c-6 0-8-4-7-8 .5-2 2-3 3-5 0 3 2 3 2 3 2-3 3-6 2-10 5 4 8 9 7 14-.5 4-3 6-7 6Z', keyboard:'M3 5h18v14H3Zm6 0v14m6-14v14M7 5v7h4V5m2 0v7h4V5', menu:'M4 6h16M4 12h16M4 18h16',
-}
-function Icon({name, size=20, className=''}:{name:string;size?:number;className?:string}) {
-  return <svg aria-hidden="true" className={className} width={size} height={size} viewBox="0 0 24 24" fill={name==='play'?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name] || paths.wave}/></svg>
-}
-const wrap='mx-auto w-full max-w-[1392px] px-6 sm:px-10 xl:px-16'
-const subtle='inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-wash'
-const primary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-transparent bg-brand px-5 text-sm font-semibold text-brand-ink transition hover:bg-[color-mix(in_srgb,var(--color-brand)_78%,var(--color-stage))] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-55'
-const secondary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-line px-5 text-sm font-semibold transition hover:bg-wash active:scale-[.98]'
-const eyebrow='font-mono text-sm font-medium uppercase tracking-[.08em] text-accent'
-const heading='text-[clamp(2rem,4.4vw,3.15rem)] leading-[1.07] font-semibold tracking-[-.065em]'
-const field='mt-2 min-h-12 w-full rounded-lg border border-line bg-paper px-4 text-sm text-ink'
-const notes=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']
-const features=[
-  {name:'Notes', icon:'note', desc:'Find your bearings in any key.', id:'notes'},
-  {name:'Intervals', icon:'interval', desc:'Hear the space between notes.', id:'intervals'},
-  {name:'Chords', icon:'chord', desc:'Recognize the color of a chord.', id:'chords'},
-  {name:'Progressions', icon:'progression', desc:'Follow where the harmony goes.', id:'progressions'},
-  {name:'Absolute Pitch', icon:'target', desc:'Name a note without a reference.', id:'absolute'},
-]
-const tracks=[{...features[0],name:'Notes in a Key'}, {name:'Octaves',icon:'keyboard',desc:'Locate a pitch in its register.',id:'octaves'}, ...features.slice(1), {name:'Fine Pitch',icon:'wave',desc:'Hear the smallest differences in tuning.',id:'fine'}]
-const instruments=['Grand Piano','Electric Piano','Acoustic Guitar','Nylon Guitar','Clean Electric Guitar']
-type Result={id:string;given:string;correct:string;seconds:number;day:string}
-type Question={prompt:string;options:string[];correct:string;tones:number[][];hint:string;answerTone?:number}
-const getDay=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`
+import Landing from "./features/Landing";
+import Icon from "./design-system/Icon";
+import Meter from "./design-system/Meter";
+import Stat from "./design-system/Stat";
+import Title from "./design-system/Title";
+import Shell from "./design-system/Shell";
+import Frame from "./design-system/Frame";
+import Wave from "./design-system/Wave";
+import Resonance from "./design-system/Resonance";
+import Exercise from "./features/Exercise";
+import TrackRows from "./features/TrackRows";
+import Mistakes from "./features/Mistakes";
+import Trend from "./features/Trend";
+import { field, subtle, primary, secondary } from "./design-system/styles";
 
-function Logo({onClick}:{onClick:()=>void}) {
-  return <button onClick={onClick} aria-label="Aural home" className="inline-flex min-h-11 items-center gap-2 text-[27px] leading-none font-semibold tracking-[-.07em]"><span className="grid size-8 place-items-center rounded-full bg-stage text-mist ring-1 ring-line"><Icon name="wave" size={20}/></span>aural</button>
-}
-function Wave({active=false}:{active?:boolean}) {
-  return <div aria-hidden="true" className="flex h-20 items-center justify-center gap-[4px] overflow-hidden">{Array.from({length:49},(_,i)=><span key={i} className="w-[4px] shrink rounded-full bg-current" style={{height:5+Math.abs(Math.sin(i*1.5))*(12+48*Math.exp(-((i-24)**2)/145)),opacity:.35+Math.abs(Math.cos(i))*.6,animation:active?`signal ${.38+(i%8)*.1}s ease-in-out ${i*-.03}s infinite`:undefined}}/>)}</div>
-}
-function Resonance({active=false}:{active?:boolean}) {
-  return <svg viewBox="0 0 800 360" className="h-full w-full" aria-hidden="true" fill="none">
-    <path d="M24 180h752M400 16v328" stroke="var(--color-mist)" strokeOpacity=".32" strokeDasharray="3 7"/>
-    <g style={{transformOrigin:'400px 180px',animation:active?'signal .95s ease-in-out infinite':undefined}}>
-      {Array.from({length:30},(_,i)=>{
-        const d=Array.from({length:145},(_,j)=>{
-          const t=j*Math.PI/72, phase=i*.104
-          const x=400+(86+i*8.5)*Math.cos(t)+31*Math.cos(3*t+phase)
-          const y=180+(32+i*3.7)*Math.sin(t+phase)+22*Math.sin(3*t)
-          return `${j?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`
-        }).join(' ')
-        return <path key={i} d={`${d}Z`} stroke={i%5===0?'var(--color-stage-ink)':'var(--color-mist)'} strokeWidth={i%5===0?1.6:1} opacity={.26+i*.018}/>
-      })}
-    </g>
-    <circle cx="400" cy="180" r="4" fill="var(--color-stage-ink)"/><path d="M24 173v14m752-14v14" stroke="var(--color-mist)"/>
-  </svg>
-}
+import { notes, tracks } from "./features/tracks";
 
-function Piano({selected='', onNote}:{selected?:string;onNote?:(n:string)=>void}) {
-  const whites=['C','D','E','F','G','A','B']
-  const blacks:Record<string,string>={C:'C♯',D:'D♯',F:'F♯',G:'G♯',A:'A♯'}
-  return <div className="relative flex h-24 gap-0.5 rounded-lg bg-stage p-0.5">
-    {whites.map((n,i)=><div key={i} className="relative min-w-0 flex-1">
-      <button aria-pressed={selected===n} onClick={()=>onNote?.(n)} className={`flex h-full w-full items-end justify-center rounded-b-md pb-2 text-sm font-semibold focus-visible:outline-brand ${selected===n?'bg-brand text-brand-ink':'bg-stage-ink text-stage hover:bg-mist'}`}>{n}</button>
-      {blacks[n]&&<button aria-label={blacks[n]} aria-pressed={selected===blacks[n]} onClick={()=>onNote?.(blacks[n])} className={`absolute top-0 -right-[32%] z-10 h-[64%] w-[60%] rounded-b-md ring-1 ring-stage focus-visible:outline-brand ${selected===blacks[n]?'bg-brand':'bg-stage hover:bg-brand'}`}/>}
-    </div>)}
-  </div>
-}
-
-let audio: AudioContext|undefined
-async function sound(sequence:number[][],instrument:string,tempo:number,volume:number) {
-  audio ||= new AudioContext()
-  if(audio.state==='suspended') await audio.resume()
-  const ctx=audio
-  const spacing=.69*100/tempo
-  const start=ctx.currentTime+.035
-  sequence.forEach((group,i)=>group.forEach((m,j)=>{
-    const t=start+i*spacing+(instrument.includes('Guitar')?j*.022:0), freq=440*2**((m-69)/12)
-    const partials=instrument==='Electric Piano'?[1,.35,.08]:instrument.includes('Guitar')?[1,.46,.25,.12]:[1,.29,.12,.035]
-    partials.forEach((weight,k)=>{
-      const oscillator=ctx.createOscillator(), amp=ctx.createGain(), end=t+Math.min(.96,spacing+.17)
-      oscillator.frequency.value=freq*(k+1)
-      amp.gain.setValueAtTime(.0001,t)
-      amp.gain.exponentialRampToValueAtTime(Math.max(.0002,.24*weight*volume/Math.sqrt(group.length)),t+.022)
-      amp.gain.exponentialRampToValueAtTime(.0001,end)
-      oscillator.connect(amp).connect(ctx.destination); oscillator.start(t); oscillator.stop(end+.01)
-    })
-  }))
-  return (sequence.length*spacing+.25)*1000
-}
-
-function makeQuestion(id:string,i:number):Question {
-  const root=[60,62,65,67,57,64,61][i%7]
-  if(id==='octaves'){
-    const offsets=[12,-12,24,-24,12];const diff=offsets[i%5]
-    return {prompt:'Where is the second note?',options:['Higher · 1 octave','Lower · 1 octave','Higher · 2 octaves','Lower · 2 octaves'],correct:`${diff>0?'Higher':'Lower'} · ${Math.abs(diff)/12} octave${Math.abs(diff)>12?'s':''}`,tones:[[root],[root+diff]],hint:'The note name stays the same. Listen for how many registers it moves.'}
-  }
-  if(id==='intervals'){
-    const intervals=[['Perfect fifth',7],['Major third',4],['Minor third',3],['Perfect fourth',5],['Octave',12],['Major second',2]] as const
-    const [correct,d]=intervals[i%intervals.length]
-    return {prompt:'What interval do you hear?',options:intervals.map(x=>x[0]),correct,tones:[[root],[root+d]],hint:'Hum the first note, then match the distance to the second.'}
-  }
-  if(id==='chords'){
-    const forms=[['Major',[0,4,7]],['Minor',[0,3,7]],['Diminished',[0,3,6]],['Augmented',[0,4,8]]] as const
-    const [quality,keys]=forms[i%4], inversion=i%3
-    const voiced=keys.map((k,j)=>root+k+(j<inversion?12:0))
-    return {prompt:i%2?'What is the chord’s inversion?':'What chord quality do you hear?',options:i%2?['Root position','First inversion','Second inversion']:forms.map(x=>x[0]),correct:i%2?['Root position','First inversion','Second inversion'][inversion]:quality,tones:[voiced],hint:i%2?'Listen to the lowest note and how it relates to the chord root.':'Pay attention to the third and the stability of the top note.'}
-  }
-  if(id==='progressions'){
-    const names=['I','ii','IV','V','vi'], keys=[[0,4,7],[2,5,9],[5,9,12],[7,11,14],[9,12,16]]
-    const pattern=[[0,2,3],[0,4,2],[1,3,0],[4,2,0],[2,3,0]][i%5]
-    return {prompt:'Which progression do you hear?',options:names,correct:pattern.map(n=>names[n]).join(' · '),tones:pattern.map(n=>keys[n].map(k=>root+k)),hint:'Identify the chord that feels like home, then listen to how the bass moves.'}
-  }
-  if(id==='fine'){
-    const cents=[24,-18,12,-24,8,-12][i%6]
-    return {prompt:'Is the second pitch higher or lower?',options:['Higher','Lower'],correct:cents>0?'Higher':'Lower',tones:[[root],[root+cents/100]],hint:'Imagine the first pitch continuing under the second. Listen for the direction of the shift.'}
-  }
-  if(id==='absolute')return {prompt:'What note do you hear?',options:notes,correct:notes[root%12],tones:[[root]],hint:'Notice the character of the pitch before trying to name it.',answerTone:root}
-  const degree=[7,4,9,2,5,11,0][i%7], pitch=60+degree
-  return {prompt:'Which note do you hear in C major?',options:['C','D','E','F','G','A','B'],correct:notes[degree],tones:[[60,64,67],[pitch]],hint:'The first sound establishes C major. Identify the single note that follows.',answerTone:pitch}
-}
-
-function Landing({go,theme,toggle,play,playing,start}:{go:(p:string)=>void;theme:string;toggle:()=>void;play:()=>void;playing:boolean;start:()=>void}) {
-  return <>
-    <header className="border-b border-line">
-      <div className={`${wrap} flex min-h-[76px] items-center justify-between gap-4`}>
-        <Logo onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}/>
-        <nav aria-label="Main navigation" className="hidden items-center gap-6 sm:flex"><a className={`${subtle} text-muted`} href="#features">Features</a><a className={`${subtle} text-muted`} href="#how-it-works">How It Works</a></nav>
-        <div className="flex items-center gap-1.5 sm:gap-3"><button aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} className={`${subtle} w-11`} onClick={toggle}><Icon name={theme==='dark'?'sun':'moon'} size={19}/></button><button className={subtle} onClick={()=>go('signin')}>Sign In</button></div>
-      </div>
-    </header>
-    <main>
-      <section className={`${wrap} pt-10 pb-11 sm:pt-14 xl:pt-16`}>
-        <div className="mb-8 grid items-end gap-5 sm:mb-9 lg:grid-cols-[minmax(0,1fr)_230px] xl:grid-cols-[minmax(0,1fr)_284px]">
-          <h1 className="text-[clamp(2.65rem,7.9vw,7.4rem)] leading-[.92] font-medium tracking-[-.085em]">Train your ears.<br/>Understand <span className="text-accent">music.</span></h1>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4 lg:block lg:pb-1"><p className="max-w-[230px] text-base leading-relaxed text-muted">Ear training for notes, intervals, and harmony.</p><button className={`${primary} lg:mt-5`} onClick={start}>Start Training <Icon name="arrow" size={17}/></button></div>
-        </div>
-        <div className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-xl bg-stage bg-[radial-gradient(ellipse_at_52%_45%,var(--stage-glow),transparent_68%)] text-stage-ink sm:min-h-[300px] xl:min-h-[350px]">
-          <div className="pointer-events-none absolute inset-x-0 top-0 bottom-14 sm:inset-y-0 sm:left-20 sm:right-10"><Resonance active={playing}/></div>
-          <div className="relative flex items-center justify-between gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
-            <button aria-label="Play middle C" onClick={play} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-mist/55 bg-stage px-3.5 text-sm font-semibold text-stage-ink transition hover:bg-brand"><Icon name={playing?'wave':'play'} size={17} className="text-mist"/> Middle C</button>
-            <span className="font-mono text-sm text-mist">261.63 Hz</span>
-          </div>
-        </div>
-      </section>
-      <section id="features" className="scroll-mt-4 border-y border-line bg-wash">
-        <div className={`${wrap} grid gap-6 py-10 md:grid-cols-[.73fr_1.27fr] md:py-13`}>
-          <h2 className={heading}>What you’ll train</h2>
-          <div className="divide-y divide-line border-y border-line">
-            {features.map((f,i)=><button key={f.id} onClick={()=>go(`preview:${f.id}`)} className="group flex min-h-14 w-full items-center gap-4 py-3 text-left transition hover:text-accent"><span className="font-mono text-sm text-muted">0{i+1}</span><Icon name={f.icon} size={20} className="shrink-0 text-accent"/><span className="flex-1 text-base font-semibold">{f.name}</span><Icon name="arrow" size={16} className="shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent"/></button>)}
-          </div>
-        </div>
-      </section>
-      <section id="how-it-works" className={`${wrap} grid scroll-mt-4 gap-10 py-16 lg:grid-cols-[.85fr_1.15fr] lg:items-center lg:py-24`}>
-        <div><h2 className={heading}>How it works</h2><ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-muted">{['Listen','Identify','Improve'].map((title,i)=><li key={title} className="flex items-center gap-3">{i>0&&<Icon name="arrow" size={15}/>}<span>{title}</span></li>)}</ol></div>
-        <div className="border-t border-line pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10"><h3 className="text-2xl font-semibold tracking-tight">What interval do you hear?</h3><div className="my-4 py-2 text-accent"><Wave/></div><button className={secondary} onClick={()=>go('preview:intervals')}><Icon name="play" size={16}/> Try an exercise</button></div>
-      </section>
-      <div className="border-y border-line py-10 text-center"><button className={primary} onClick={start}>Start Training <Icon name="arrow" size={17}/></button></div>
-    </main>
-    <footer className={`${wrap} flex flex-wrap items-center justify-between gap-3 py-5`}><Logo onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}/><span className="text-sm text-muted">© {new Date().getFullYear()} Aural</span></footer>
-  </>
-}
-
-function Meter({value,label}:{value:number;label:string}) {
-  return <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-wash"><div className="h-full rounded-full bg-accent transition-[width] duration-400" style={{width:`${value}%`}}/></div>
-}
-function Stat({label,value,icon}:{label:string;value:string|number;icon?:string}) {
-  return <div className="min-w-0"><p className="flex items-center gap-2 text-sm text-muted">{icon&&<Icon name={icon} size={17}/>} {label}</p><p className="mt-2 text-3xl font-semibold tracking-[-.055em]">{value}</p></div>
-}
-function Title({label,title,description}:{label?:string;title:string;description?:string}) {
-  return <div>{label&&<p className={`${eyebrow} mb-3`}>{label}</p>}<h1 className={heading}>{title}</h1>{description&&<p className="mt-3 max-w-xl text-base leading-relaxed text-muted">{description}</p>}</div>
-}
-function Frame({children,go,theme,toggle}:{children:ReactNode;go:(p:string)=>void;theme:string;toggle:()=>void}) {
-  return <div className="min-h-screen"><header className="border-b border-line"><div className={`${wrap} flex min-h-[72px] items-center justify-between`}><Logo onClick={()=>go('landing')}/><button aria-label="Toggle color theme" className={`${subtle} w-11`} onClick={toggle}><Icon name={theme==='dark'?'sun':'moon'}/></button></div></header>{children}</div>
-}
-const modes=['Light','Dark','System'] as const
-type Mode=typeof modes[number]
-const nav=[['dashboard','Overview','home'],['tracks','Tracks','chord'],['absolute','Absolute Pitch','target'],['progress','Progress','chart'],['settings','Settings','settings']]
-function Shell({children,page,go}:{children:ReactNode;page:string;go:(p:string)=>void}) {
-  return <div className="min-h-screen">
-    <header className="border-b border-line"><div className={`${wrap} flex min-h-[70px] items-center justify-between gap-5`}>
-      <Logo onClick={()=>go('landing')}/>
-      <nav aria-label="Practice navigation" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-panel px-1 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] md:static md:flex md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 lg:gap-2">{nav.map(([id,label,icon])=><button key={id} aria-current={page===id?'page':undefined} className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-full px-0.5 py-1 text-center text-sm font-medium leading-tight wrap-anywhere transition md:flex-row md:gap-2 md:px-3 lg:px-4 ${page===id?'bg-wash text-ink':'text-muted hover:bg-wash'}`} onClick={()=>go(id)}><Icon name={icon} size={17}/>{label}</button>)}</nav>
-    </div></header>
-    <main className={`${wrap} pt-8 pb-28 sm:pt-11 md:pb-14`}>{children}</main>
-  </div>
-}
-const acc=(values:Result[])=>values.length?Math.round(values.filter(r=>r.given===r.correct).length/values.length*100):0
-const avg=(values:Result[])=>values.length?(values.reduce((n,r)=>n+r.seconds,0)/values.length).toFixed(1):'0.0'
-function streak(values:Result[]) {
-  const used=new Set(values.map(r=>r.day)), day=new Date()
-  if(!used.has(getDay(day)))day.setDate(day.getDate()-1)
-  let n=0
-  while(used.has(getDay(day))){n++;day.setDate(day.getDate()-1)}
-  return n
-}
-function TrackRows({items,results,start}:{items:typeof tracks;results:Result[];start:(id:string)=>void}) {
-  return <div className="divide-y divide-line border-y border-line">{items.map(t=>{
-    const attempts=results.filter(r=>r.id===t.id), level=attempts.length>=5&&acc(attempts)>=70?2:1
-    return <div key={t.id} className="flex flex-wrap items-center gap-3 py-3 sm:gap-4"><span className="grid w-8 shrink-0 place-items-center text-accent"><Icon name={t.icon}/></span><h3 className="min-w-[110px] flex-1 font-semibold">{t.name}</h3><div className="order-last w-full sm:order-none sm:w-36"><div className="mb-1.5 flex items-center justify-between gap-2 text-sm text-muted"><span>Level {level}</span><span>{acc(attempts)}%</span></div><Meter value={acc(attempts)} label={`${t.name} accuracy`}/></div><button className={subtle} aria-label={`${attempts.length?'Continue':'Start'} ${t.name}`} onClick={()=>start(t.id)}>{attempts.length?'Continue':'Start'} <Icon name="arrow" size={16}/></button></div>
-  })}</div>
-}
-function Mistakes({results}:{results:Result[]}) {
-  const mistakes=new Map<string,number>()
-  results.filter(r=>r.given!==r.correct).forEach(r=>{const k=`${r.given} → ${r.correct}`;mistakes.set(k,(mistakes.get(k)||0)+1)})
-  return mistakes.size?<ul className="divide-y divide-line">{Array.from(mistakes).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=><li key={k} className="flex items-center justify-between gap-3 py-3 text-sm"><span>{k}</span><span className="shrink-0 text-muted">{n} {n===1?'miss':'misses'}</span></li>)}</ul>:<p className="mt-3 text-sm text-muted">No missed answers to review yet.</p>
-}
-function Trend({results,monthly=false}:{results:Result[];monthly?:boolean}) {
-  const points=Array.from({length:monthly?4:7},(_,i)=>{
-    const d=new Date()
-    if(monthly)d.setMonth(d.getMonth()-3+i,1);else d.setDate(d.getDate()-6+i)
-    const attempts=results.filter(r=>monthly?r.day.startsWith(`${d.getFullYear()}-${d.getMonth()+1}-`):r.day===getDay(d))
-    return {label:d.toLocaleDateString(undefined,monthly?{month:'short'}:{weekday:'short'}),value:monthly?acc(attempts):Number(avg(attempts)),count:attempts.length}
-  })
-  const max=monthly?100:Math.max(5,...points.map(p=>p.value))
-  return <div className="mt-5 flex gap-1 sm:gap-3" role="list" aria-label={monthly?'Monthly pitch accuracy':'Daily average response time'}>{points.map((p,i)=><div role="listitem" aria-label={`${p.label}: ${p.count?`${p.value}${monthly?'%':' seconds'}`:'no attempts'}`} key={i} className="flex min-w-0 flex-1 flex-col items-center gap-1"><span className="text-[12px] text-muted">{p.count?`${p.value}${monthly?'%':'s'}`:'—'}</span><div className="relative flex h-25 w-full max-w-12 items-end rounded-md bg-wash"><div className="w-full rounded-md bg-accent" style={{height:`${(p.value/max)*100}%`}}/></div><span className="text-[12px] text-muted">{p.label}</span></div>)}</div>
-}
-function Exercise({id,index,total,q,answer,setAnswer,submit,next,back,playing,listen,listenAnswer,audioError,feedback,hint,setHint}:{id:string;index:number;total:number;q:Question;answer:string[];setAnswer:(v:string[])=>void;submit:()=>void;next:()=>void;back:()=>void;playing:boolean;listen:()=>void;listenAnswer:(submitted:boolean)=>void;audioError:string;feedback:Result|null;hint:boolean;setHint:(v:boolean)=>void}) {
-  const isProgression=id==='progressions'
-  const need=isProgression?3:1
-  const correct=feedback?.given===feedback?.correct
-  const set=(o:string)=>setAnswer(isProgression?[...answer,o].slice(0,3):[o])
-  return <main className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><button className={subtle} onClick={back}><Icon name="back" size={17}/> Exit</button><span className="text-sm font-semibold text-muted">Question {index+1} of {total}</span></div>
-    <Meter value={Math.round((index+(feedback?1:0))/total*100)} label="Session progress"/>
-    <h1 className="mt-9 text-[clamp(1.8rem,5vw,3.1rem)] leading-[1.12] font-semibold tracking-[-.055em]">{q.prompt}</h1>
-    <div className="mt-6 grid gap-6 md:grid-cols-[.9fr_1.1fr] md:items-start md:gap-10">
-    <div className="rounded-xl bg-stage px-4 py-6 text-center text-stage-ink sm:py-8">
-      <div className="mb-4 text-mist"><Wave active={playing}/></div>
-      <div className="flex flex-wrap items-center justify-center gap-2"><button onClick={listen} className={`${primary} focus-visible:outline-mist`}><Icon name="play" size={17}/>{playing?'Playing audio':'Play audio'}</button><button onClick={listen} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-brand"><Icon name="replay" size={17}/> Replay</button></div>
-      {audioError&&<p role="status" className="mt-3 text-sm">{audioError}</p>}
-    </div>
-    {!feedback?<div className="min-w-0 md:pt-2">
-      {isProgression&&<p className="mb-3 text-sm font-semibold">Add the chords in order.</p>}
-      {isProgression&&<div className="mb-3 grid grid-cols-3 gap-2">{Array.from({length:3},(_,i)=><button key={i} aria-label={`Remove chord ${i+1}${answer[i]?`: ${answer[i]}`:''}`} disabled={!answer[i]} className={`${secondary} ${answer[i]?'bg-wash text-accent':'text-muted'}`} onClick={()=>setAnswer(answer.filter((_,j)=>j!==i))}>{answer[i]||`Chord ${i+1}`}</button>)}</div>}
-      <div className="flex flex-wrap gap-2">{q.options.map(o=><button key={o} aria-pressed={!isProgression?answer.includes(o):undefined} disabled={isProgression&&answer.length===3} onClick={()=>set(o)} className={`${secondary} min-h-11 disabled:opacity-55 ${!isProgression&&answer.includes(o)?'border-accent bg-wash text-accent':''}`}>{o}</button>)}</div>
-      {(id==='notes'||id==='absolute')&&<div className="mt-4"><Piano selected={answer[0]} onNote={n=>{if(q.options.includes(n))set(n)}}/></div>}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2"><button onClick={()=>setHint(!hint)} aria-expanded={hint} className={`${subtle} text-accent`}><Icon name="bulb" size={18}/> {hint?'Hide hint':'Hint'}</button><button className={primary} disabled={answer.length!==need} onClick={submit}>Submit answer <Icon name="arrow" size={17}/></button></div>
-      {hint&&<p role="status" className="mt-3 rounded-lg bg-wash p-3 text-sm">{q.hint}</p>}
-    </div>:<div aria-live="polite" className="min-w-0 animate-[appear_.22s_ease-out] py-2">
-      <h2 className="flex items-center gap-2 text-lg font-semibold"><span className={`grid size-7 place-items-center rounded-full ${correct?'bg-[#d6f4e2] text-[#135935]':'bg-[#fae3d9] text-[#812e21]'}`}><Icon name={correct?'check':'close'} size={16}/></span>{correct?'That’s right.':'Not quite.'}</h2>
-      {correct?<p className="mt-3 text-sm text-muted">Answer: <strong className="text-ink">{feedback.correct}</strong></p>:<div className="mt-3 grid gap-2 sm:grid-cols-2"><p className="text-sm text-muted">You chose: <strong className="text-ink">{feedback.given}</strong></p><p className="text-sm text-muted">Correct: <strong className="text-ink">{feedback.correct}</strong></p></div>}
-      {!correct&&<p className="mt-3 text-sm text-muted">{q.hint}</p>}<div className="mt-4 flex flex-wrap gap-2">{!correct&&<><button className={secondary} onClick={()=>listenAnswer(false)}><Icon name="head" size={17}/> Hear correct answer</button><button className={secondary} onClick={()=>listenAnswer(true)}>Hear your answer</button></>}<button className={`${primary} sm:ml-auto`} autoFocus onClick={next}>{index+1===total?'See results':'Next question'} <Icon name="arrow" size={17}/></button></div>
-    </div>}
-    </div>
-  </main>
-}
+const modes = ["Light", "Dark", "System"] as const;
 
 export default function App() {
-  const [page,setPage]=useState('landing'),[mode,setMode]=useState<Mode>('System'),[systemDark,setSystemDark]=useState(false)
-  const [name,setName]=useState(''),[email,setEmail]=useState(''),[instrument,setInstrument]=useState(instruments[0]),[practiceInstrument,setPracticeInstrument]=useState('Piano'),[goal,setGoal]=useState(10),[zone,setZone]=useState(Intl.DateTimeFormat().resolvedOptions().timeZone),[tempo,setTempo]=useState(100),[volume,setVolume]=useState(80),[motion,setMotion]=useState(true)
-  const [notice,setNotice]=useState(''),[step,setStep]=useState(0),[sessionId,setSessionId]=useState('notes'),[sessionType,setSessionType]=useState('regular'),[index,setIndex]=useState(0),[offset,setOffset]=useState(0)
-  const [answers,setAnswers]=useState<string[]>([]),[feedback,setFeedback]=useState<Result|null>(null),[hint,setHint]=useState(false),[session,setSession]=useState<Result[]>([]),[history,setHistory]=useState<Result[]>([]),[playing,setPlaying]=useState(false),[audioError,setAudioError]=useState('')
-  const started=useRef(Date.now()), audioTimer=useRef<number|undefined>(undefined), content=useRef<HTMLDivElement>(null)
-  const theme=(mode==='Dark'||(mode==='System'&&systemDark))?'dark':'light'
-  useEffect(()=>{const media=window.matchMedia('(prefers-color-scheme: dark)');const update=()=>setSystemDark(media.matches);update();media.addEventListener('change',update);return ()=>media.removeEventListener('change',update)},[])
-  useEffect(()=>{document.documentElement.dataset.theme=theme},[theme])
-  useEffect(()=>{document.documentElement.dataset.motion=motion?'on':'off'},[motion])
-  useEffect(()=>{window.scrollTo({top:0,behavior:'instant'});if(page!=='landing')content.current?.focus({preventScroll:true})},[page])
-  const toggle=()=>setMode(theme==='dark'?'Light':'Dark')
-  async function play(tones:number[][], reference=false){
-    window.clearTimeout(audioTimer.current)
-    setAudioError('')
-    try { const duration=await sound(tones,reference?instruments[0]:instrument,tempo,volume/100);setPlaying(true);audioTimer.current=window.setTimeout(()=>setPlaying(false),duration) }
-    catch {setPlaying(false);setAudioError('Audio is unavailable. Check your browser’s sound settings and try again.')}
+  const cache = useQueryClient();
+  const bootstrap = useQuery({
+    queryKey: ["identity"],
+    queryFn: api.bootstrap,
+    retry: 1,
+    staleTime: Infinity,
+  });
+  const signed = !!bootstrap.data?.settings;
+  const progress = useQuery({
+    queryKey: ["progress"],
+    queryFn: api.progress,
+    enabled: signed,
+    staleTime: 15000,
+    retry: 1,
+  });
+  const [resetToken] = useState(() =>
+    location.hash.startsWith("#reset=") ? location.hash.slice(7) : "",
+  );
+  const [page, setPage] = useState(resetToken ? "reset" : "landing");
+  const [profile, setProfile] = useState<Settings>({
+    name: "",
+    email: "",
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    goal: 10,
+    mode: localStorage.getItem("theme") || "System",
+    motion: true,
+    practiceInstrument: "Piano",
+    volume: 80,
+    tempo: 100,
+    onboarded: false,
+  });
+  const { name, email, mode, motion, zone, practiceInstrument, goal, volume, tempo } = profile;
+  const [instrument, setInstrument] = useState(
+    () => instruments.find((i) => i === localStorage.getItem("instrument")) || instruments[0],
+  );
+  const [drums, setDrums] = useState(false),
+    [pick, setPick] = useState(false);
+  const [systemDark, setSystemDark] = useState(false);
+  const [notice, setNotice] = useState(""),
+    [step, setStep] = useState(0),
+    [sessionId, setSessionId] = useState("notes");
+  const [sessionType, setSessionType] = useState<Kind>("regular");
+  const [q, setQuestion] = useState<Question | null>(null);
+  const [answers, setAnswers] = useState<string[]>([]),
+    [feedback, setFeedback] = useState<Result | null>(null);
+  const [hint, setHint] = useState(false),
+    [session, setSession] = useState<Result[]>([]);
+  const [playing, setPlaying] = useState(false),
+    [audioError, setAudioError] = useState("");
+  const [ready, setReady] = useState(false),
+    [remaining, setRemaining] = useState(0),
+    [busy, setBusy] = useState(false);
+  const started = useRef(0),
+    audioTimer = useRef<number | undefined>(undefined),
+    content = useRef<HTMLDivElement>(null);
+  const locked = useRef(false),
+    booted = useRef(false),
+    generation = useRef(0);
+  const theme = mode === "Dark" || (mode === "System" && systemDark) ? "dark" : "light";
+  const preview = sessionType === "preview";
+  const data = progress.data;
+  const history = data?.history || [],
+    benchmarks = data?.benchmarks || [],
+    levels = data?.levels || {};
+  const day = data?.today || new Date().toISOString().slice(0, 10);
+  const today = history.filter((r) => r.day === day);
+  const absolute = history.filter((r) => r.id === "absolute");
+  const nextId = data?.recommended || "notes";
+  const weak = tracks.find((t) => t.id === nextId && history.some((r) => r.id === nextId));
+  const minutes = Math.floor(today.reduce((n, r) => n + (r.practiceSeconds ?? r.seconds), 0) / 60);
+  const days = streak(history, day);
+  const streakText = days === 1 ? "1 day" : days + " days";
+  const total = feedback?.total || q?.total || session.length;
+  const dailyDone = !!data?.daily && data.dailyPosition === data.dailyTotal;
+  const signing = ["signin", "signup", "forgot", "reset"].includes(page);
+  const toggle = () => update({ mode: theme === "dark" ? "Light" : "Dark" });
+  function update(fields: Partial<Settings>) {
+    setProfile((p) => ({ ...p, ...fields }));
+    if (fields.mode) localStorage.setItem("theme", fields.mode);
   }
-  function go(p:string){setNotice(''); if(p.startsWith('preview:')){start(p.split(':')[1],'preview');return}setPage(p)}
-  function start(id:string,type='regular'){
-    setSessionId(id);setSessionType(type);setIndex(0);setOffset(type==='regular'?history.filter(r=>r.id===id).length:0);setAnswers([]);setFeedback(null);setHint(false);setSession([]);started.current=Date.now();setPage('exercise')
-  }
-  const total=sessionType==='placement'?3:sessionType==='preview'?3:5
-  const activeId=sessionType==='placement'?['notes','intervals','chords'][index]:sessionId
-  const q=makeQuestion(activeId,index+offset)
-  function submit(){
-    if(feedback||answers.length!==(activeId==='progressions'?3:1))return
-    const r={id:activeId,given:answers.join(' · '),correct:q.correct,seconds:(Date.now()-started.current)/1000,day:getDay()}
-    setFeedback(r);setSession([...session,r]);if(sessionType!=='preview')setHistory([...history,r])
-  }
-  function next(){
-    if(index+1===total){go('summary');return}
-    setIndex(index+1);setFeedback(null);setAnswers([]);setHint(false);started.current=Date.now();window.scrollTo({top:0,behavior:'instant'});content.current?.focus({preventScroll:true})
-  }
-  function compare(submitted:boolean){
-    if(!submitted||!feedback){void play(q.tones);return}
-    const i=q.options.indexOf(feedback.given)
-    const root=q.tones[0][0]
-    let example=q.tones
-    if(activeId==='notes'||activeId==='absolute'){const midi=(activeId==='notes'?60:Math.floor((q.answerTone||60)/12)*12)+notes.indexOf(feedback.given);example=activeId==='notes'?[q.tones[0],[midi]]:[[midi]]}
-    if(activeId==='intervals')example=[[root],[root+[7,4,3,5,12,2][i]]]
-    if(activeId==='octaves')example=[[root],[root+[12,-12,24,-24][i]]]
-    if(activeId==='fine')example=[[root],[root+(i===0?.24:-.24)]]
-    if(activeId==='chords') {
-      if(q.options.includes('Major'))example=[[[0,4,7],[0,3,7],[0,3,6],[0,4,8]][i].map(n=>root+n)]
-      else {const base=[60,62,65,67,57,64,61][(index+offset)%7]; example=[q.tones[0].map(n=>base+(n-base+12)%12).sort((a,b)=>a-b).map((n,j)=>n+(j<i?12:0))]}
+  useEffect(() => {
+    if (resetToken) window.history.replaceState(null, "", location.pathname);
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const change = () => setSystemDark(media.matches);
+    change();
+    media.addEventListener("change", change);
+    return () => {
+      media.removeEventListener("change", change);
+      window.clearTimeout(audioTimer.current);
+      stop();
+    };
+  }, [resetToken]);
+  useEffect(() => {
+    if (!bootstrap.data || booted.current) return;
+    booted.current = true;
+    const saved = bootstrap.data.settings;
+    if (saved) {
+      setProfile(saved);
+      if (!resetToken) setPage(saved.onboarded ? "dashboard" : "onboarding");
     }
-    if(activeId==='progressions')example=feedback.given.split(' · ').map(n=>[[0,4,7],[2,5,9],[5,9,12],[7,11,14],[9,12,16]][q.options.indexOf(n)].map(k=>[60,62,65,67,57,64,61][(index+offset)%7]+k))
-    void play(example)
+  }, [bootstrap.data, resetToken]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion ? "on" : "off";
+  }, [motion]);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (page !== "landing") content.current?.focus({ preventScroll: true });
+  }, [page, q?.questionId]);
+  useEffect(() => {
+    if (page === "exercise" || page === "settings")
+      void preload(instrument).catch(() =>
+        setAudioError("Could not load the instrument. Check your connection and try again."),
+      );
+    localStorage.setItem("instrument", instrument);
+  }, [instrument, page]);
+  async function run(action: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setNotice("");
+    try {
+      await action();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Please try again.");
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
   }
-  const signing=page==='signin'||page==='signup'||page==='forgot'
-  const today=history.filter(r=>r.day===getDay())
-  const absolute=history.filter(r=>r.id==='absolute')
-  const weak=tracks.filter(t=>history.some(r=>r.id===t.id)).sort((a,b)=>acc(history.filter(r=>r.id===a.id))-acc(history.filter(r=>r.id===b.id)))[0]
-  const nextId=weak?.id||'notes'
-  const minutes=Math.round(today.reduce((n,r)=>n+r.seconds,0)/60)
-  const startFlow=()=>go(name?'dashboard':'signup')
-  const localAuth=(event:FormEvent<HTMLFormElement>)=>{
-    event.preventDefault()
-    const form=new FormData(event.currentTarget)
-    if(page==='forgot'){setNotice('This prototype does not send reset emails. You can return to sign in and continue locally.');return}
-    const mail=String(form.get('email'))
-    setEmail(mail)
-    setName(String(form.get('name')||mail.split('@')[0]))
-    if(page==='signup'){setStep(0);go('onboarding')}else go('dashboard')
+  function silence() {
+    generation.current++;
+    stop();
+    window.clearTimeout(audioTimer.current);
+    setPlaying(false);
+    setAudioError("");
   }
-  let view:ReactNode
-  if(page==='landing')view=<Landing go={go} theme={theme} toggle={toggle} play={()=>void play([[60]],true)} playing={playing} start={startFlow}/>
-  else if(signing)view=<Frame go={go} theme={theme} toggle={toggle}><main className="mx-auto max-w-[480px] px-5 py-12 sm:py-20"><Title title={page==='signin'?'Sign in':page==='signup'?'Create an account':'Reset your password'}/><form onSubmit={localAuth} key={page} className="mt-7 space-y-4 border-t border-line pt-6">
-    {page==='signup'&&<label className="block text-sm font-semibold">Name<input className={field} name="name" autoComplete="name" required/></label>}
-    <label className="block text-sm font-semibold">Email<input className={field} type="email" name="email" autoComplete="email" defaultValue={email} required placeholder="you@example.com"/></label>
-    {page!=='forgot'&&<label className="block text-sm font-semibold">Password<input className={field} type="password" minLength={8} autoComplete={page==='signup'?'new-password':'current-password'} required placeholder="At least 8 characters"/></label>}
-    <p className="text-sm text-muted">{page==='forgot'?'Preview only. No email will be sent.':'Demo only. No account or password is saved.'}</p>
-    {notice&&<p className="rounded-lg bg-wash p-3 text-sm" role="status">{notice}</p>}
-    <button className={`${primary} w-full`} type="submit">{page==='signin'?'Sign In':page==='signup'?'Create Account':'Preview reset'} <Icon name="arrow" size={17}/></button>
-    <div className="flex flex-wrap justify-between gap-1">{page==='signin'?<><button type="button" className={`${subtle} text-accent`} onClick={()=>go('signup')}>Create account</button><button type="button" className={`${subtle} text-accent`} onClick={()=>go('forgot')}>Forgot password?</button></>:<button type="button" className={`${subtle} text-accent`} onClick={()=>go('signin')}>Back to sign in</button>}</div>
-  </form></main></Frame>
-  else if(page==='onboarding'){
-    const titles=[`Welcome, ${name}.`,'What do you play?','Daily practice goal','Placement test']
-    view=<Frame go={go} theme={theme} toggle={toggle}><main className="mx-auto max-w-[610px] px-5 py-12 sm:py-18"><div className="mb-8"><p className="mb-2 text-sm text-muted">Step {step+1} of 4</p><Meter value={(step+1)*25} label="Setup progress"/></div><Title title={titles[step]} description={step===3?'Three questions to find your starting point.':undefined}/>
-      {step===0&&<div className="mt-6 py-7 text-accent"><Wave/></div>}
-      {step===1&&<div className="mt-6 grid grid-cols-2 gap-2">{['Piano','Guitar','Voice','Strings','Wind / Brass','Other'].map(n=><button className={`${secondary} ${practiceInstrument===n?'border-accent bg-wash text-accent':''}`} aria-pressed={practiceInstrument===n} onClick={()=>setPracticeInstrument(n)} key={n}>{n}</button>)}</div>}
-      {step===2&&<div className="mt-6 flex flex-wrap gap-2">{[5,10,15,20].map(n=><button className={`${secondary} ${goal===n?'border-accent bg-wash text-accent':''}`} aria-pressed={goal===n} onClick={()=>setGoal(n)} key={n}>{n} min</button>)}</div>}
-      {step===3&&<p className="mt-5 flex gap-2 text-sm text-muted"><Icon name="head" size={18}/> For the clearest sound, use headphones.</p>}
-      <div className="mt-7 flex flex-wrap justify-between gap-2"><button className={subtle} onClick={()=>step?setStep(step-1):go('signup')}><Icon name="back" size={17}/> Back</button>{step===3&&<button className={subtle} onClick={()=>go('dashboard')}>Skip placement</button>}<button className={primary} onClick={()=>step===3?start('notes','placement'):setStep(step+1)}>{step===3?'Start placement':'Continue'} <Icon name="arrow" size={17}/></button></div>
-    </main></Frame>
-  } else if(page==='exercise')view=<Frame go={go} theme={theme} toggle={toggle}><Exercise id={activeId} index={index} total={total} q={q} answer={answers} setAnswer={setAnswers} submit={submit} next={next} back={()=>go(sessionType==='preview'?'landing':sessionType==='placement'?'onboarding':'tracks')} playing={playing} listen={()=>void play(q.tones)} listenAnswer={compare} audioError={audioError} feedback={feedback} hint={hint} setHint={setHint}/></Frame>
-  else if(page==='summary')view=<Frame go={go} theme={theme} toggle={toggle}><main className="mx-auto max-w-[730px] px-5 py-12 sm:px-8 sm:py-16"><Title title={sessionType==='placement'?'Placement results':'Session results'} description={sessionType==='placement'?`Recommended next: ${acc(session)>=67?'Intervals':'Notes in a Key'}.`:tracks.filter(t=>session.some(r=>r.id===t.id)).map(t=>t.name).join(', ')}/><div className="mt-6 grid grid-cols-2 gap-5 border-y border-line py-5 sm:grid-cols-3"><Stat label="Accuracy" value={`${acc(session)}%`}/><Stat label="Questions completed" value={`${session.length}/${total}`}/><Stat label="Avg. response" value={`${avg(session)}s`}/></div><p className="mt-4 text-sm text-muted">{session.filter(r=>r.given===r.correct).length} correct · {session.filter(r=>r.given!==r.correct).length} incorrect</p>{session.some(r=>r.given!==r.correct)&&<section className="mt-5"><h2 className="font-semibold">To review</h2><Mistakes results={session}/></section>}<div className="mt-7 flex flex-wrap gap-3"><button className={secondary} onClick={()=>go(sessionType==='preview'?'landing':sessionType==='placement'?'dashboard':'progress')}>Finish</button><button className={primary} onClick={()=>sessionType==='preview'?startFlow():sessionType==='placement'?start(acc(session)>=67?'intervals':'notes'):start(sessionId)}>Continue <Icon name="arrow" size={17}/></button></div></main></Frame>
+  function go(p: string) {
+    if (p.startsWith("preview:")) {
+      start(p.split(":")[1], "preview");
+      return;
+    }
+    if (p === "dashboard" && signed && !profile.onboarded && page !== "onboarding")
+      p = "onboarding";
+    silence();
+    setNotice("");
+    setPage(p);
+  }
+  function play(
+    tones: number[][],
+    reference = false,
+    problem?: Question,
+    bass = false,
+    after?: () => void,
+  ) {
+    silence();
+    const id = generation.current;
+    setPlaying(true);
+    const harmony = problem?.track === "chords" || problem?.track === "progressions";
+    void sound(tones, reference ? instruments[0] : instrument, {
+      bpm: problem ? Math.round((problem.bpm * tempo) / 100) : tempo,
+      volume,
+      harmony,
+      bass,
+      beats: problem?.beats,
+      drums: harmony && !bass && drums,
+      pick: harmony && !bass && (pick || problem?.level === 7),
+    })
+      .then((duration) => {
+        if (id !== generation.current) return;
+        audioTimer.current = window.setTimeout(() => {
+          setPlaying(false);
+          after?.();
+        }, duration);
+      })
+      .catch(() => {
+        setPlaying(false);
+        setAudioError("Audio unavailable. Check your browser sound settings and try again.");
+      });
+  }
+  function show(question: Question) {
+    silence();
+    setQuestion(question);
+    setAnswers([]);
+    setFeedback(null);
+    setHint(question.hinted);
+    const resumed = question.replays === 0;
+    setReady(resumed);
+    started.current = resumed ? performance.now() : 0;
+    setRemaining(question.deadline);
+    setPage("exercise");
+  }
+  function start(id: string, type: Kind = "regular") {
+    void run(async () => {
+      if (page === "onboarding") {
+        const saved = await api.save({ ...profile, onboarded: true });
+        setProfile(saved);
+      }
+      const first = await api.start(id, type);
+      setSessionId(id);
+      setSessionType(type);
+      setSession([]);
+      show(first);
+    });
+  }
+  function listen(mode?: "bass" | number) {
+    if (!q || playing || busy || (!feedback && q.replays === 0)) return;
+    void unlock().catch(() => setAudioError("Tap Play audio to unlock sound."));
+    void run(async () => {
+      await preload(instrument);
+      if (!feedback) {
+        const updated = await api.action(q, false, preview);
+        setQuestion(updated);
+      }
+      play(typeof mode === "number" ? [q.tones[mode]] : q.tones, false, q, mode === "bass", () => {
+        if (!feedback) {
+          if (!started.current) started.current = performance.now();
+          setReady(true);
+        }
+      });
+    });
+  }
+  function requestHint(showHint: boolean) {
+    if (!q) return;
+    if (!showHint || q.hinted) {
+      setHint(showHint);
+      return;
+    }
+    void run(async () => {
+      setQuestion(await api.action(q, true, preview));
+      setHint(true);
+    });
+  }
+  function submit(timeout = false) {
+    if (!q || feedback || !ready || (!timeout && answers.length !== q.slots)) return;
+    const ms = Math.min(600000, Math.round(performance.now() - started.current));
+    void run(async () => {
+      const result = await api.submit(
+        q,
+        timeout ? [""] : answers,
+        timeout ? q.deadline : ms,
+        preview,
+      );
+      setFeedback(result);
+      setSession((s) => [...s, result]);
+      silence();
+      if (q.track === "absolute")
+        play(
+          [
+            [48, 55, 64],
+            [51, 59, 66],
+          ],
+          false,
+        );
+    });
+  }
+  useEffect(() => {
+    if (page !== "exercise" || !q?.deadline || feedback || !ready || busy || notice) return;
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, q.deadline - (performance.now() - started.current));
+      setRemaining(left);
+      if (left === 0) {
+        window.clearInterval(timer);
+        submit(true);
+      }
+    }, 50);
+    return () => window.clearInterval(timer);
+  });
+  function next() {
+    if (!q || !feedback) return;
+    void run(async () => {
+      silence();
+      if (feedback.complete) {
+        if (!preview) {
+          setSession(await api.summary(q.sessionId));
+          await progress.refetch();
+        }
+        go("summary");
+      } else show(await api.next(q.sessionId, preview));
+    });
+  }
+  function compare(mode: "your" | "correct" | "both") {
+    if (!q || !feedback) return;
+    play(
+      mode === "your"
+        ? feedback.comparison
+        : mode === "correct"
+          ? q.tones
+          : [...feedback.comparison, [], ...q.tones],
+      false,
+      q,
+    );
+  }
+  function exit() {
+    if (!q) return;
+    void run(async () => {
+      if (!preview) {
+        if (sessionType !== "daily" && !feedback?.complete) await api.abandon(q.sessionId);
+        await progress.refetch();
+      }
+      go(
+        preview
+          ? "landing"
+          : sessionType === "placement"
+            ? "onboarding"
+            : sessionType === "daily"
+              ? "dashboard"
+              : "tracks",
+      );
+    });
+  }
+  const startFlow = () => go(signed ? "dashboard" : "signup");
+  function auth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const mail = String(form.get("email") || ""),
+      password = String(form.get("password"));
+    void run(async () => {
+      if (page === "forgot") {
+        await api.forgot(mail);
+        setNotice("If the address is registered, a reset link will arrive by email.");
+        return;
+      }
+      if (page === "reset") {
+        await api.reset(resetToken, password);
+        go("signin");
+        setNotice("Password updated. Sign in to continue.");
+        return;
+      }
+      const identity = await api.authenticate(page === "signup", {
+        email: mail,
+        password,
+        name: String(form.get("name") || ""),
+        zone,
+      });
+      cache.setQueryData(["identity"], identity);
+      const saved = identity.settings!;
+      setProfile(saved);
+      setStep(0);
+      go(saved.onboarded ? "dashboard" : "onboarding");
+    });
+  }
+  function logout() {
+    void run(async () => {
+      const identity = await api.logout();
+      cache.setQueryData(["identity"], identity);
+      cache.removeQueries({ queryKey: ["progress"] });
+      update({ name: "", email: "", onboarded: false });
+      setSession([]);
+      setQuestion(null);
+      go("landing");
+    });
+  }
+  function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget,
+      fields = new FormData(form);
+    void run(async () => {
+      await api.password(String(fields.get("current")), String(fields.get("password")));
+      form.reset();
+      setNotice("Password updated.");
+    });
+  }
+  let view: ReactNode;
+  if (page === "landing")
+    view = (
+      <Landing
+        signed={signed}
+        go={go}
+        theme={theme}
+        toggle={toggle}
+        play={() => void play([[60]], true)}
+        playing={playing}
+        start={startFlow}
+      />
+    );
+  else if (signing)
+    view = (
+      <Frame go={go} theme={theme} toggle={toggle}>
+        <main className="mx-auto max-w-[480px] px-5 py-12 sm:py-20">
+          <Title
+            title={
+              page === "signin"
+                ? "Sign in"
+                : page === "signup"
+                  ? "Create an account"
+                  : "Reset your password"
+            }
+          />
+          <form onSubmit={auth} key={page} className="mt-7 space-y-4 border-t border-line pt-6">
+            {page === "signup" && (
+              <label className="block text-sm font-semibold">
+                Name
+                <input className={field} name="name" autoComplete="name" required />
+              </label>
+            )}
+            {page !== "reset" && (
+              <label className="block text-sm font-semibold">
+                Email
+                <input
+                  className={field}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  defaultValue={email}
+                  required
+                  placeholder="you@example.com"
+                />
+              </label>
+            )}
+            {page !== "forgot" && (
+              <label className="block text-sm font-semibold">
+                Password
+                <input
+                  className={field}
+                  type="password"
+                  name="password"
+                  minLength={8}
+                  maxLength={72}
+                  autoComplete={page === "signin" ? "current-password" : "new-password"}
+                  required
+                  placeholder="At least 8 characters"
+                />
+              </label>
+            )}
+            <p className="text-sm text-muted">
+              {page === "forgot"
+                ? "We’ll email a link to reset your password."
+                : page === "signin"
+                  ? "Sign in to continue your practice."
+                  : "Use at least 8 characters."}
+            </p>
+            {notice && (
+              <p className="rounded-lg bg-wash p-3 text-sm" role="status">
+                {notice}
+              </p>
+            )}
+            <button
+              className={`${primary} w-full`}
+              type="submit"
+              disabled={busy || !bootstrap.data}
+            >
+              {page === "signin"
+                ? "Sign In"
+                : page === "signup"
+                  ? "Create Account"
+                  : page === "reset"
+                    ? "Set new password"
+                    : "Send reset link"}{" "}
+              <Icon name="arrow" size={17} />
+            </button>
+            <div className="flex flex-wrap justify-between gap-1">
+              {page === "signin" ? (
+                <>
+                  <button
+                    type="button"
+                    className={`${subtle} text-accent`}
+                    onClick={() => go("signup")}
+                  >
+                    Create account
+                  </button>
+                  <button
+                    type="button"
+                    className={`${subtle} text-accent`}
+                    onClick={() => go("forgot")}
+                  >
+                    Forgot password?
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className={`${subtle} text-accent`}
+                  onClick={() => go("signin")}
+                >
+                  Back to sign in
+                </button>
+              )}
+            </div>
+          </form>
+        </main>
+      </Frame>
+    );
+  else if (page === "onboarding") {
+    const titles = [
+      `Welcome, ${name}.`,
+      "What do you play?",
+      "Daily practice goal",
+      "Placement test",
+    ];
+    view = (
+      <Frame go={go} theme={theme} toggle={toggle}>
+        <main className="mx-auto max-w-[610px] px-5 py-12 sm:py-18">
+          <div className="mb-8">
+            <p className="mb-2 text-sm text-muted">Step {step + 1} of 4</p>
+            <Meter value={(step + 1) * 25} label="Setup progress" />
+          </div>
+          <Title
+            title={titles[step]}
+            description={
+              step === 3
+                ? "A short listening test across five skills. Allow about 10 minutes."
+                : undefined
+            }
+          />
+          {step === 0 && (
+            <div className="mt-6 py-7 text-accent">
+              <Wave />
+            </div>
+          )}
+          {step === 1 && (
+            <div className="mt-6 grid grid-cols-2 gap-2">
+              {["Piano", "Guitar", "Voice", "Strings", "Wind / Brass", "Other"].map((n) => (
+                <button
+                  className={`${secondary} ${practiceInstrument === n ? "border-accent bg-wash text-accent" : ""}`}
+                  aria-pressed={practiceInstrument === n}
+                  onClick={() => update({ practiceInstrument: n })}
+                  key={n}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
+          {step === 2 && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {[5, 10, 15, 20].map((n) => (
+                <button
+                  className={`${secondary} ${goal === n ? "border-accent bg-wash text-accent" : ""}`}
+                  aria-pressed={goal === n}
+                  onClick={() => update({ goal: n })}
+                  key={n}
+                >
+                  {n} min
+                </button>
+              ))}
+            </div>
+          )}
+          {step === 3 && (
+            <p className="mt-5 flex gap-2 text-sm text-muted">
+              <Icon name="head" size={18} /> For the clearest sound, use headphones.
+            </p>
+          )}
+          <div className="mt-7 flex flex-wrap justify-between gap-2">
+            <button className={subtle} onClick={() => (step ? setStep(step - 1) : logout())}>
+              <Icon name="back" size={17} /> Back
+            </button>
+            {step === 3 && (
+              <button
+                className={subtle}
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    setProfile(await api.save({ ...profile, onboarded: true }));
+                    go("dashboard");
+                  })
+                }
+              >
+                Skip placement
+              </button>
+            )}
+            <button
+              className={primary}
+              onClick={() => (step === 3 ? start("notes", "placement") : setStep(step + 1))}
+            >
+              {step === 3 ? "Start placement" : "Continue"} <Icon name="arrow" size={17} />
+            </button>
+          </div>
+        </main>
+      </Frame>
+    );
+  } else if (page === "exercise" && q)
+    view = (
+      <Frame go={(p) => (p === "landing" ? exit() : go(p))} theme={theme} toggle={toggle}>
+        <Exercise
+          q={q}
+          options={q.options.map((i) => bootstrap.data!.catalog[i])}
+          answer={answers}
+          setAnswer={setAnswers}
+          submit={() => submit()}
+          next={next}
+          back={exit}
+          playing={playing}
+          listen={listen}
+          listenAnswer={compare}
+          audioError={audioError}
+          feedback={feedback}
+          hint={hint}
+          setHint={requestHint}
+          ready={ready}
+          busy={busy}
+          remaining={remaining}
+        />
+      </Frame>
+    );
+  else if (page === "summary")
+    view = (
+      <Frame go={go} theme={theme} toggle={toggle}>
+        <main className="mx-auto max-w-[730px] px-5 py-12 sm:px-8 sm:py-16">
+          <Title
+            title={sessionType === "placement" ? "Placement results" : "Session results"}
+            description={
+              sessionType === "placement"
+                ? `Recommended next: ${tracks.find((t) => t.id === nextId)?.name}.`
+                : tracks
+                    .filter((t) => session.some((r) => r.id === t.id))
+                    .map((t) => t.name)
+                    .join(", ")
+            }
+          />
+          <div className="mt-6 grid grid-cols-2 gap-5 border-y border-line py-5 sm:grid-cols-3">
+            <Stat label="Accuracy" value={`${acc(session)}%`} />
+            <Stat label="Questions completed" value={`${session.length}/${total}`} />
+            <Stat label="Avg. response" value={`${avg(session)}s`} />
+          </div>
+          <p className="mt-4 text-sm text-muted">
+            {session.filter((r) => r.passed).length} correct ·{" "}
+            {session.filter((r) => !r.passed).length} incorrect
+          </p>
+          {session.some((r) => !r.passed) && (
+            <section className="mt-5">
+              <h2 className="font-semibold">To review</h2>
+              <Mistakes results={session} />
+            </section>
+          )}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <button
+              className={secondary}
+              onClick={() =>
+                go(
+                  sessionType === "preview"
+                    ? "landing"
+                    : sessionType === "placement"
+                      ? "dashboard"
+                      : "progress",
+                )
+              }
+            >
+              Finish
+            </button>
+            <button
+              className={primary}
+              onClick={() =>
+                sessionType === "preview"
+                  ? startFlow()
+                  : sessionType === "placement"
+                    ? start(nextId)
+                    : sessionType === "daily"
+                      ? go("dashboard")
+                      : start(sessionId)
+              }
+            >
+              Continue <Icon name="arrow" size={17} />
+            </button>
+          </div>
+        </main>
+      </Frame>
+    );
   else {
-    let inner:ReactNode
-    if(page==='dashboard')inner=<>
-      <Title title="Today’s practice"/>
-      <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(215px,.47fr)] lg:gap-10">
-        <section className="relative isolate flex min-h-56 items-end overflow-hidden rounded-xl bg-stage p-5 text-stage-ink sm:p-8">
-          <div className="pointer-events-none absolute inset-y-0 -right-[16%] w-[96%] opacity-65 sm:-right-[11%] sm:w-[83%]"><Resonance/></div>
-          <div className="absolute inset-0 bg-linear-to-r from-stage via-stage/65 to-transparent"/>
-          <div className="relative"><h2 className="text-[clamp(2rem,5.4vw,4.1rem)] leading-[.98] font-medium tracking-[-.065em]">{tracks.find(t=>t.id===nextId)?.name}</h2><button className={`${primary} mt-5 focus-visible:outline-mist`} onClick={()=>start(nextId)}><Icon name="play" size={16}/> Continue Training</button></div>
-        </section>
-        <div className="divide-y divide-line border-y border-line">
-          {[['Streak',`${streak(history)} days`,'fire'],['Daily practice',`${minutes} / ${goal} min`,'clock'],['Accuracy',`${acc(history)}%`,'chart']].map(([label,value,icon])=><div key={label} className="flex min-h-[72px] items-center justify-between gap-3 py-3"><span className="flex items-center gap-2 text-sm text-muted"><Icon name={icon} size={17}/>{label}</span><strong className="text-base font-semibold tabular-nums">{value}</strong></div>)}
-        </div>
-      </div>
-      <section className="mt-10"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl font-semibold tracking-tight">Learning tracks</h2><button className={`${subtle} text-accent`} onClick={()=>go('tracks')}>All tracks <Icon name="arrow" size={16}/></button></div><TrackRows items={[tracks[0],tracks[2],tracks[5]]} results={history} start={start}/></section>
-      {weak&&acc(history.filter(r=>r.id===weak.id))<100&&<p className="mt-5 text-sm text-muted">Skill to revisit: <strong className="text-ink">{weak.name}</strong></p>}
-    </>
-    else if(page==='tracks')inner=<><Title title="Learning tracks"/><h2 className="mt-8 mb-3 text-xl font-semibold">Relative Pitch</h2><TrackRows items={tracks.slice(0,5)} results={history} start={start}/><h2 className="mt-7 mb-3 text-xl font-semibold">Independent practice</h2><TrackRows items={tracks.slice(5)} results={history} start={start}/><details className="mt-4 text-sm text-muted"><summary className="flex min-h-11 cursor-pointer items-center gap-2"><Icon name="lock" size={17}/> Level 2 requirements</summary><p className="pb-3">Answer at least 5 questions in a skill with 70% accuracy.</p></details></>
-    else if(page==='absolute')inner=<><Title label="Independent training track" title="Absolute Pitch." description="Recognize a note by its pitch alone, without a reference tone."/><section className="mt-7 border-y border-line py-6"><div className="flex flex-wrap items-center justify-between gap-4"><Stat label="Current level" value={absolute.length>=5&&acc(absolute)>=70?'02 · Developing':'01 · Foundations'}/><button className={primary} onClick={()=>start('absolute')}>Identify notes <Icon name="arrow" size={17}/></button></div><p className="mt-5 mb-2 text-sm text-muted">Training accuracy · {acc(absolute)}%</p><Meter value={acc(absolute)} label="Absolute Pitch accuracy"/></section><h2 className="mt-7 text-xl font-semibold">Recognized notes</h2><div className="mt-3 flex flex-wrap gap-2">{notes.map(n=><span key={n} className={`grid size-11 place-items-center rounded-full text-sm font-semibold ${absolute.some(r=>r.given===n&&r.correct===n)?'bg-wash text-accent':'text-muted'}`}>{n}</span>)}</div><div className="mt-7 grid gap-6 sm:grid-cols-2"><section className="border-t border-line pt-5"><h2 className="font-semibold">Commonly confused notes</h2><Mistakes results={absolute}/></section><section className="border-t border-line pt-5"><h2 className="font-semibold">Monthly benchmarks</h2><Trend results={absolute} monthly/></section></div></>
-    else if(page==='progress')inner=<><div className="flex flex-wrap items-end justify-between gap-4"><Title label="Listening analytics" title="Your progress." description="See how your ear is developing, one practice session at a time."/><button className={primary} onClick={()=>start(nextId)}>Fix My Weaknesses <Icon name="arrow" size={17}/></button></div><div className="my-6 grid grid-cols-2 gap-5 border-y border-line py-6 sm:grid-cols-3"><Stat label="Overall mastery" value={`${acc(history)}%`}/><Stat label="Practice streak" value={`${streak(history)} days`}/><Stat label="Avg. response" value={`${avg(history)}s`}/></div><h2 className="mb-3 text-xl font-semibold">Mastery by skill</h2><TrackRows items={tracks} results={history} start={start}/><div className="mt-7 grid gap-6 lg:grid-cols-2"><section className="border-t border-line pt-5"><h2 className="font-semibold">Response-time trend</h2><Trend results={history}/></section><section className="border-t border-line pt-5"><h2 className="font-semibold">Absolute-pitch benchmarks</h2><Trend results={absolute} monthly/></section><section className="border-t border-line pt-5 lg:col-span-2"><h2 className="font-semibold">Common mistakes and confusing pairs</h2><Mistakes results={history}/></section></div></>
-    else inner=<><Title title="Settings"/><div className="mt-7 divide-y divide-line border-y border-line">
-      <section className="py-5"><h2 className="text-xl font-semibold">Appearance</h2><div className="mt-3 flex flex-wrap gap-2">{modes.map(m=><button key={m} aria-pressed={mode===m} className={`${secondary} ${mode===m?'border-accent bg-wash text-accent':''}`} onClick={()=>setMode(m)}>{m==='System'?'System default':`${m} mode`}</button>)}</div></section>
-      <section className="py-5"><h2 className="text-xl font-semibold">Audio</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Playback instrument<select className={field} value={instrument} onChange={e=>setInstrument(e.target.value)}>{instruments.map(i=><option key={i}>{i}</option>)}</select></label><label className="text-sm font-semibold">Tempo<select className={field} value={tempo} onChange={e=>setTempo(Number(e.target.value))}>{[70,85,100,115,130].map(n=><option value={n} key={n}>{n} BPM</option>)}</select></label><label className="text-sm font-semibold">Volume · {volume}%<input className="block h-11 w-full accent-brand" type="range" min={10} max={100} value={volume} onChange={e=>setVolume(Number(e.target.value))}/></label><div><button className={secondary} onClick={()=>void play([[60],[64],[67]])}><Icon name="play" size={17}/> {playing?'Playing example':'Test playback'}</button>{audioError&&<p role="status" className="mt-2 text-sm text-muted">{audioError}</p>}</div></div></section>
-      <section className="py-5"><h2 className="text-xl font-semibold">Account</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Profile name<input className={field} value={name} onChange={e=>setName(e.target.value)}/></label><label className="text-sm font-semibold">Email<input className={field} type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label></div><p className="mt-3 text-sm text-muted">Profile and preferences are temporary. Password and account changes aren’t available in this prototype.</p><button className={`${subtle} mt-2 text-accent`} onClick={()=>{setName('');setEmail('');setHistory([]);go('landing')}}>End local session and clear practice history</button></section>
-      <section className="py-5"><h2 className="text-xl font-semibold">Preferences</h2><div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Timezone<input className={field} value={zone} onChange={e=>setZone(e.target.value)}/></label><label className="text-sm font-semibold">Your instrument<select className={field} value={practiceInstrument} onChange={e=>setPracticeInstrument(e.target.value)}>{['Piano','Guitar','Voice','Strings','Wind / Brass','Other'].map(n=><option key={n}>{n}</option>)}</select></label><label className="text-sm font-semibold">Daily practice goal<select className={field} value={goal} onChange={e=>setGoal(Number(e.target.value))}>{[5,10,15,20].map(n=><option key={n} value={n}>{n} minutes</option>)}</select></label><label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold"><input type="checkbox" className="size-5 accent-brand" checked={!motion} onChange={e=>setMotion(!e.target.checked)}/> Reduce animations</label></div></section>
-    </div></>
-    view=<Shell page={page} go={go}>{inner}</Shell>
+    let inner: ReactNode;
+    if (page === "dashboard")
+      inner = (
+        <>
+          <Title title="Today’s practice" />
+          <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(215px,.47fr)] lg:gap-10">
+            <section className="relative isolate flex min-h-56 items-end overflow-hidden rounded-xl bg-stage p-5 text-stage-ink sm:p-8">
+              <div className="pointer-events-none absolute inset-y-0 -right-[16%] w-[96%] opacity-65 sm:-right-[11%] sm:w-[83%]">
+                <Resonance />
+              </div>
+              <div className="absolute inset-0 bg-linear-to-r from-stage via-stage/65 to-transparent" />
+              <div className="relative">
+                <h2 className="text-[clamp(2rem,5.4vw,4.1rem)] leading-[.98] font-medium tracking-[-.065em]">
+                  {dailyDone
+                    ? tracks.find((t) => t.id === nextId)?.name
+                    : data?.daily
+                      ? "Daily practice"
+                      : "Absolute Pitch"}
+                </h2>
+                <button
+                  className={`${primary} mt-5 focus-visible:outline-mist`}
+                  onClick={() => start(nextId, dailyDone ? "regular" : "daily")}
+                >
+                  <Icon name="play" size={16} /> Continue Training
+                </button>
+                {!dailyDone && (
+                  <p className="mt-3 text-sm text-mist">
+                    {data?.daily
+                      ? data.dailyPosition + " / " + data.dailyTotal + " complete"
+                      : "Daily plan · Pitch memory first, then relative pitch and harmony"}
+                  </p>
+                )}
+              </div>
+            </section>
+            <div className="divide-y divide-line border-y border-line">
+              {[
+                ["Streak", streakText, "fire"],
+                ["Daily practice", `${minutes} / ${goal} min`, "clock"],
+                ["Accuracy", `${acc(history)}%`, "chart"],
+              ].map(([label, value, icon]) => (
+                <div
+                  key={label}
+                  className="flex min-h-[72px] items-center justify-between gap-3 py-3"
+                >
+                  <span className="flex items-center gap-2 text-sm text-muted">
+                    <Icon name={icon} size={17} />
+                    {label}
+                  </span>
+                  <strong className="text-base font-semibold tabular-nums">{value}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+          <section className="mt-10">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-2xl font-semibold tracking-tight">Learning tracks</h2>
+              <button className={`${subtle} text-accent`} onClick={() => go("tracks")}>
+                All tracks <Icon name="arrow" size={16} />
+              </button>
+            </div>
+            <TrackRows
+              levels={levels}
+              items={[tracks[0], tracks[2], tracks[5]]}
+              results={history}
+              start={start}
+            />
+          </section>
+          {weak && acc(history.filter((r) => r.id === weak.id)) < 100 && (
+            <p className="mt-5 text-sm text-muted">
+              Skill to revisit: <strong className="text-ink">{weak.name}</strong>
+            </p>
+          )}
+        </>
+      );
+    else if (page === "tracks")
+      inner = (
+        <>
+          <Title title="Learning tracks" />
+          <h2 className="mt-8 mb-3 text-xl font-semibold">Relative Pitch</h2>
+          <TrackRows levels={levels} items={tracks.slice(0, 5)} results={history} start={start} />
+          <h2 className="mt-7 mb-3 text-xl font-semibold">Independent practice</h2>
+          <TrackRows levels={levels} items={tracks.slice(5)} results={history} start={start} />
+          <details className="mt-4 text-sm text-muted">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2">
+              <Icon name="lock" size={17} /> Level 2 requirements
+            </summary>
+            <p className="pb-3">
+              Reach {Math.round((data?.gateAccuracy ?? 0.85) * 100)}% first-try accuracy over your
+              last {data?.gateAnswers ?? 40} answers at the current level across{" "}
+              {data?.gateDays ?? 3} or more practice days. Hints count as misses.
+            </p>
+          </details>
+        </>
+      );
+    else if (page === "absolute")
+      inner = (
+        <>
+          <Title
+            label="Independent training track"
+            title="Absolute Pitch."
+            description="Recognize a note by its pitch alone, without a reference tone."
+          />
+          <section className="mt-7 border-y border-line py-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <Stat
+                label="Current level"
+                value={
+                  String(levels.absolute || 1).padStart(2, "0") +
+                  " · " +
+                  [
+                    "Foundations",
+                    "Three notes",
+                    "Five notes",
+                    "Naturals",
+                    "Chromatic",
+                    "Wider registers",
+                  ][(levels.absolute || 1) - 1]
+                }
+              />
+              <button className={primary} onClick={() => start("absolute")}>
+                Identify notes <Icon name="arrow" size={17} />
+              </button>
+            </div>
+            <p className="mt-5 mb-2 text-sm text-muted">
+              Training accuracy · {acc(absolute)}% ·{" "}
+              {
+                absolute.filter(
+                  (r) =>
+                    !r.passed &&
+                    [1, 11].includes(Math.abs(notes.indexOf(r.given) - notes.indexOf(r.correct))) &&
+                    notes.includes(r.given),
+                ).length
+              }{" "}
+              semitone misses
+            </p>
+            <Meter value={acc(absolute)} label="Absolute Pitch accuracy" />
+          </section>
+          <h2 className="mt-7 text-xl font-semibold">Recognized notes</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {notes.map((n) => (
+              <span
+                key={n}
+                className={`grid size-11 place-items-center rounded-full text-sm font-semibold ${absolute.some((r) => r.passed && r.correct === n) ? "bg-wash text-accent" : "text-muted"}`}
+              >
+                {n}
+              </span>
+            ))}
+          </div>
+          <div className="mt-7 grid gap-6 sm:grid-cols-2">
+            <section className="border-t border-line pt-5">
+              <h2 className="font-semibold">Commonly confused notes</h2>
+              <Mistakes results={absolute} />
+            </section>
+            <section className="border-t border-line pt-5">
+              <h2 className="font-semibold">Monthly benchmarks</h2>
+              <Trend today={day} results={benchmarks} monthly />
+              <button
+                className={secondary + " mt-4"}
+                disabled={benchmarks.some((r) => r.day.startsWith(day.slice(0, 7)) && r.complete)}
+                onClick={() => start("absolute", "benchmark")}
+              >
+                12-note benchmark
+              </button>
+              <p className="mt-2 text-sm text-muted">
+                One ungraded test each month. It won’t change your level.
+              </p>
+            </section>
+          </div>
+        </>
+      );
+    else if (page === "progress")
+      inner = (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <Title
+              label="Listening analytics"
+              title="Your progress."
+              description="See how your ear is developing, one practice session at a time."
+            />
+            <button className={primary} onClick={() => start(nextId, "repair")}>
+              Fix My Weaknesses <Icon name="arrow" size={17} />
+            </button>
+          </div>
+          <div className="my-6 grid grid-cols-2 gap-5 border-y border-line py-6 sm:grid-cols-3">
+            <Stat label="Overall mastery" value={`${mastery(data?.skills ?? [])}%`} />
+            <Stat label="Practice streak" value={streakText} />
+            <Stat label="Avg. response" value={`${avg(history)}s`} />
+          </div>
+          <h2 className="mb-3 text-xl font-semibold">Mastery by skill</h2>
+          <TrackRows
+            levels={levels}
+            items={tracks}
+            results={history}
+            skills={data?.skills ?? []}
+            start={start}
+          />
+          {data && (
+            <p className="mt-3 text-sm text-muted">
+              To advance, reach {Math.round(data.gateAccuracy * 100)}% first-try accuracy over the
+              last {data.gateAnswers} answers at your level across at least {data.gateDays} days.
+            </p>
+          )}
+          <div className="mt-7 grid gap-6 lg:grid-cols-2">
+            <section className="border-t border-line pt-5">
+              <h2 className="font-semibold">Response-time trend</h2>
+              <Trend today={day} results={history} />
+            </section>
+            <section className="border-t border-line pt-5">
+              <h2 className="font-semibold">Absolute-pitch benchmarks</h2>
+              <Trend today={day} results={benchmarks} monthly />
+            </section>
+            <section className="border-t border-line pt-5 lg:col-span-2">
+              <h2 className="font-semibold">Common mistakes and confusing pairs</h2>
+              <Mistakes results={history} />
+            </section>
+            <section className="border-t border-line pt-5 lg:col-span-2">
+              <h2 className="font-semibold">Skill details</h2>
+              {!data?.skills.length && (
+                <p className="mt-3 text-sm text-muted">
+                  Complete an exercise to see mastery by item.
+                </p>
+              )}
+              <ul className="divide-y divide-line">
+                {data?.skills.map((s) => (
+                  <li key={s.code} className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <span>
+                      {s.code
+                        .replace("FUNC:MAJ:", "Major · ")
+                        .replace("FUNC:MIN:", "Minor · ")
+                        .replace("TRANS:", "Transition · ")
+                        .replace(">", " → ")
+                        .replace(":", " · ")}
+                    </span>
+                    <span className="tabular-nums">
+                      {s.mastered ? "Mastered · " : ""}
+                      {Math.round(s.mastery * 100)}% · {s.attempts} tries
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </>
+      );
+    else
+      inner = (
+        <>
+          <Title title="Settings" />
+          <div className="mt-7 divide-y divide-line border-y border-line">
+            <section className="py-5">
+              <h2 className="text-xl font-semibold">Appearance</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {modes.map((m) => (
+                  <button
+                    key={m}
+                    aria-pressed={mode === m}
+                    className={`${secondary} ${mode === m ? "border-accent bg-wash text-accent" : ""}`}
+                    onClick={() => update({ mode: m })}
+                  >
+                    {m === "System" ? "System default" : `${m} mode`}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section className="py-5">
+              <h2 className="text-xl font-semibold">Audio</h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-semibold">
+                  Playback instrument
+                  <select
+                    className={field}
+                    value={instrument}
+                    onChange={(e) => setInstrument(e.target.value)}
+                  >
+                    {instruments.map((i) => (
+                      <option key={i}>{i}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-sm font-semibold">
+                  Tempo
+                  <select
+                    className={field}
+                    value={tempo}
+                    onChange={(e) => update({ tempo: Number(e.target.value) })}
+                  >
+                    {[70, 85, 100, 115, 130].map((n) => (
+                      <option value={n} key={n}>
+                        {n} BPM
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-sm font-semibold">
+                  Volume · {volume}%
+                  <input
+                    className="block h-11 w-full accent-brand"
+                    type="range"
+                    min={10}
+                    max={100}
+                    value={volume}
+                    onChange={(e) => update({ volume: Number(e.target.value) })}
+                  />
+                </label>
+                <div>
+                  <button className={secondary} onClick={() => void play([[60], [64], [67]])}>
+                    <Icon name="play" size={17} /> {playing ? "Playing example" : "Test playback"}
+                  </button>
+                  {audioError && (
+                    <p role="status" className="mt-2 text-sm text-muted">
+                      {audioError}
+                    </p>
+                  )}
+                </div>
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    className="size-5 accent-brand"
+                    type="checkbox"
+                    checked={pick}
+                    onChange={(e) => setPick(e.target.checked)}
+                  />
+                  Fingerpick chords
+                </label>
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    className="size-5 accent-brand"
+                    type="checkbox"
+                    checked={drums}
+                    onChange={(e) => setDrums(e.target.checked)}
+                  />
+                  Drum accompaniment
+                </label>
+              </div>
+            </section>
+            <section className="py-5">
+              <h2 className="text-xl font-semibold">Account</h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-semibold">
+                  Profile name
+                  <input
+                    className={field}
+                    value={name}
+                    onChange={(e) => update({ name: e.target.value })}
+                  />
+                </label>
+                <label className="text-sm font-semibold">
+                  Email
+                  <input className={field} type="email" value={email} readOnly />
+                </label>
+              </div>
+              <p className="mt-3 text-sm text-muted">Your sign-in email is read-only.</p>
+              <details className="mt-3">
+                <summary className="min-h-11 cursor-pointer text-sm font-semibold">
+                  Change password
+                </summary>
+                <form className="grid gap-3 sm:grid-cols-2" onSubmit={changePassword}>
+                  <label>
+                    Current password
+                    <input
+                      name="current"
+                      className={field}
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                    />
+                  </label>
+                  <label>
+                    New password
+                    <input
+                      name="password"
+                      className={field}
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      maxLength={72}
+                      required
+                    />
+                  </label>
+                  <button className={secondary} disabled={busy}>
+                    Update password
+                  </button>
+                </form>
+              </details>
+              <button className={subtle + " text-accent"} onClick={logout}>
+                Sign out
+              </button>
+            </section>
+            <section className="py-5">
+              <h2 className="text-xl font-semibold">Preferences</h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-semibold">
+                  Timezone
+                  <input
+                    className={field}
+                    value={zone}
+                    onChange={(e) => update({ zone: e.target.value })}
+                  />
+                </label>
+                <label className="text-sm font-semibold">
+                  Your instrument
+                  <select
+                    className={field}
+                    value={practiceInstrument}
+                    onChange={(e) => update({ practiceInstrument: e.target.value })}
+                  >
+                    {["Piano", "Guitar", "Voice", "Strings", "Wind / Brass", "Other"].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-sm font-semibold">
+                  Daily practice goal
+                  <select
+                    className={field}
+                    value={goal}
+                    onChange={(e) => update({ goal: Number(e.target.value) })}
+                  >
+                    {[5, 10, 15, 20].map((n) => (
+                      <option key={n} value={n}>
+                        {n} minutes
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-brand"
+                    checked={!motion}
+                    onChange={(e) => update({ motion: !e.target.checked })}
+                  />{" "}
+                  Reduce animations
+                </label>
+              </div>
+              <button
+                disabled={busy}
+                className={primary + " mt-5"}
+                onClick={() =>
+                  void run(async () => {
+                    setProfile(await api.save(profile));
+                    setNotice("Settings saved.");
+                  })
+                }
+              >
+                Save settings
+              </button>
+            </section>
+          </div>
+        </>
+      );
+    view = (
+      <Shell page={page} go={go}>
+        {inner}
+      </Shell>
+    );
   }
-  return <div tabIndex={-1} ref={content} className="min-h-screen outline-none transition-colors">{view}</div>
+  return (
+    <div
+      tabIndex={-1}
+      ref={content}
+      className="min-h-screen outline-none transition-colors"
+      aria-busy={busy}
+    >
+      {view}
+      {busy && (
+        <div
+          className="fixed top-0 left-0 z-50 h-1 w-full animate-pulse bg-brand"
+          role="status"
+          aria-label="Loading"
+        />
+      )}
+      {((!signing && notice) || bootstrap.isError || (signed && progress.isError)) && (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2 text-sm md:bottom-6"
+        >
+          {notice || bootstrap.error?.message || progress.error?.message}
+          {notice ? (
+            <button className={subtle} onClick={() => setNotice("")}>
+              Dismiss
+            </button>
+          ) : (
+            <button className={subtle} onClick={() => location.reload()}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }

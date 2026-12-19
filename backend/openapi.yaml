@@ -1,0 +1,415 @@
+openapi: 3.1.0
+info: { title: Aural, version: 1.0.0 }
+servers: [{ url: /api/v1 }]
+components:
+  schemas:
+    Kind: { type: string, enum: [regular, placement, daily, repair, benchmark, preview] }
+    Settings:
+      type: object
+      additionalProperties: false
+      required: [name, email, zone, mode, practiceInstrument, goal, tempo, volume, motion, onboarded]
+      properties:
+        name: { type: string }
+        email: { type: string }
+        zone: { type: string }
+        mode: { type: string }
+        practiceInstrument: { type: string }
+        goal: { type: integer }
+        tempo: { type: integer }
+        volume: { type: integer }
+        motion: { type: boolean }
+        onboarded: { type: boolean }
+    Bootstrap:
+      type: object
+      additionalProperties: false
+      required: [csrf, settings, catalog]
+      properties:
+        csrf: { type: string }
+        settings: { anyOf: [{ $ref: '#/components/schemas/Settings' }, { type: 'null' }] }
+        catalog: { type: array, items: { type: string } }
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        name: { type: string }
+        email: { type: string }
+        password: { type: string }
+        zone: { type: string }
+    EmailOnly:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string }
+    Reset:
+      type: object
+      additionalProperties: false
+      required: [token, password]
+      properties:
+        token: { type: string }
+        password: { type: string }
+    Change:
+      type: object
+      additionalProperties: false
+      required: [current, password]
+      properties:
+        current: { type: string }
+        password: { type: string }
+    Start:
+      type: object
+      additionalProperties: false
+      required: [kind, track]
+      properties:
+        kind: { $ref: '#/components/schemas/Kind' }
+        track: { type: string }
+    Session:
+      type: object
+      additionalProperties: false
+      required: [id, total]
+      properties:
+        id: { type: string }
+        total: { type: integer }
+    View:
+      type: object
+      additionalProperties: false
+      required: [sessionId, questionId, track, level, index, total, prompt, options, slots, tones, bpm, meter, beats, replays, deadline, hinted, hint]
+      properties:
+        sessionId: { type: string }
+        questionId: { type: string }
+        track: { type: string }
+        level: { type: integer }
+        index: { type: integer }
+        total: { type: integer }
+        prompt: { type: string }
+        options: { type: array, items: { type: integer } }
+        slots: { type: integer }
+        tones: { type: array, items: { type: array, items: { type: number } } }
+        bpm: { type: integer }
+        meter: { type: string }
+        beats: { type: number }
+        replays: { type: integer }
+        deadline: { type: integer }
+        hinted: { type: boolean }
+        hint: { type: string }
+    Answer:
+      type: object
+      additionalProperties: false
+      required: [questionId, answers, responseMs]
+      properties:
+        questionId: { type: string }
+        answers: { type: array, items: { type: string } }
+        responseMs: { type: integer }
+    Result:
+      type: object
+      additionalProperties: false
+      required: [id, given, correct, passed, seconds, practiceSeconds, day, level, hinted, cue, names, comparison, complete, total]
+      properties:
+        id: { type: string }
+        given: { type: string }
+        correct: { type: string }
+        passed: { type: boolean }
+        seconds: { type: number }
+        practiceSeconds: { type: number }
+        day: { type: string }
+        level: { type: integer }
+        hinted: { type: boolean }
+        cue: { type: string }
+        names: { type: array, items: { type: string } }
+        comparison: { type: array, items: { type: array, items: { type: number } } }
+        complete: { type: boolean }
+        total: { type: integer }
+    Skill:
+      type: object
+      additionalProperties: false
+      required: [code, attempts, mastery, mastered, confused, priority]
+      properties:
+        code: { type: string }
+        attempts: { type: integer }
+        mastery: { type: number }
+        mastered: { type: boolean }
+        confused: { type: string }
+        priority: { type: number }
+    Progress:
+      type: object
+      additionalProperties: false
+      required: [history, benchmarks, levels, skills, gateAnswers, gateDays, gateAccuracy, today, recommended, daily, dailyPosition, dailyTotal]
+      properties:
+        history: { type: array, items: { $ref: '#/components/schemas/Result' } }
+        benchmarks: { type: array, items: { $ref: '#/components/schemas/Result' } }
+        levels: { type: object, additionalProperties: { type: integer } }
+        skills: { type: array, items: { $ref: '#/components/schemas/Skill' } }
+        gateAnswers: { type: integer }
+        gateDays: { type: integer }
+        gateAccuracy: { type: number }
+        today: { type: string }
+        recommended: { type: string }
+        daily: { anyOf: [{ type: string }, { type: 'null' }] }
+        dailyPosition: { type: integer }
+        dailyTotal: { type: integer }
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string }
+paths:
+  /health:
+    get:
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /bootstrap:
+    get:
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bootstrap' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /auth/signup:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Settings' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /auth/signin:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Settings' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /auth/forgot:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailOnly' }
+      responses:
+        '200':
+          description: Success
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /auth/reset:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Reset' }
+      responses:
+        '200':
+          description: Success
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /auth/logout:
+    post:
+      responses:
+        '200':
+          description: Success
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /password:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Change' }
+      responses:
+        '200':
+          description: Success
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /settings:
+    get:
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Settings' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+    put:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Settings' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Settings' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /progress:
+    get:
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Progress' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /sessions:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Start' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /placement:
+    post:
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /sessions/{id}/next:
+    get:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/View' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /sessions/{id}/summary:
+    get:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Result' } }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /sessions/{id}/abandon:
+    post:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Success
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /sessions/{id}/play:
+    post:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: question, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/View' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /sessions/{id}/hint:
+    post:
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: question, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/View' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /attempts:
+    post:
+      parameters:
+        - { in: query, name: session, required: true, schema: { type: string, format: uuid } }
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Answer' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /preview:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Start' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/View' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /preview/action:
+    post:
+      parameters:
+        - { in: query, name: question, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: hint, required: true, schema: { type: boolean } }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/View' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /preview/submit:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Answer' }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Result' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }
+  /preview/next:
+    get:
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/View' }
+        default: { description: Request rejected, content: { application/problem+json: { schema: { type: object, properties: { detail: { type: string }, title: { type: string } } } } } }

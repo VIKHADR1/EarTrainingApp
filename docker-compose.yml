@@ -1,0 +1,51 @@
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: aural
+      POSTGRES_DB: aural
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aural -d aural"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/aural
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8443}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+  web:
+    build: .
+    environment:
+      SITE: ${SITE:-:80}
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:8443}:80"
+      - "${HTTPS_BIND:-127.0.0.1:8444}:443"
+    volumes:
+      - certs:/data
+      - caddyconfig:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  pgdata:
+  certs:
+  caddyconfig:

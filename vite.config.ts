@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => {
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
     build: {
+      rolldownOptions: {
+        output: { codeSplitting: { groups: [{ name: 'audio', test: /node_modules[\\/](tone|standardized-audio-context|automation-events)[\\/]/ }] } },
+      },
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
     },
@@ -37,15 +40,18 @@ react(),
       },
     },
     server: {
+      proxy: { '/api': process.env.API_ORIGIN || 'http://127.0.0.1:8080' },
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.cache/**', '**/backend/**', '**/*.dump'] },
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
-        ignored: ['**/.figma/**'],
+        ignored: ['**/.figma/**', '**/.cache/**', '**/backend/target/**'],
       },
     },
     preview: {
+      proxy: { '/api': process.env.API_ORIGIN || 'http://127.0.0.1:8080' },
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
     },

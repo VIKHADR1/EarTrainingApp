@@ -1,4 +1,8 @@
 node_modules/
+backend/target/
+playwright-report/
+test-results/
+*.dump
 dist/
 build/
 .cache/

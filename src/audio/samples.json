@@ -1,0 +1,137 @@
+{
+  "Grand Piano": [
+    {
+      "key": 36,
+      "hash": "94b2565742a59de129cfde42ef81e3cdbe2ef021606e9603e67b7798cde5da73",
+      "file": "94b2565742a59de1.wav"
+    },
+    {
+      "key": 48,
+      "hash": "e4a9b1515c32f77a2aaea8f034a547ffe068975d3784b5a0a6999c615477c03b",
+      "file": "e4a9b1515c32f77a.wav"
+    },
+    {
+      "key": 60,
+      "hash": "ee478d6cf919df94ec94f97a0cb87f60975127ed0ed2a395b1a29c8ba4e261e2",
+      "file": "ee478d6cf919df94.wav"
+    },
+    {
+      "key": 72,
+      "hash": "cf6164d2d51e14544e4139f501d43fae0d9e0ef5622da7e1282ac38c95a98eb2",
+      "file": "cf6164d2d51e1454.wav"
+    },
+    {
+      "key": 84,
+      "hash": "ac70d27ec6562b6ec553709720abbae0de499cc25349204eecd24e305c2cd5a4",
+      "file": "ac70d27ec6562b6e.wav"
+    }
+  ],
+  "Electric Piano": [
+    {
+      "key": 36,
+      "hash": "c6666f2e133d50b02eb33499d3d81d098f0edfc0a146010ac342e2a1adb882cf",
+      "file": "c6666f2e133d50b0.wav"
+    },
+    {
+      "key": 48,
+      "hash": "c142c38cf38578755a7beb039b5c725197fd9c63fa4f5e12c907c412bc09a494",
+      "file": "c142c38cf3857875.wav"
+    },
+    {
+      "key": 60,
+      "hash": "abfaa21f5adc3af974c43a9638904b2979e1fdac8f424453869695a61836d4c3",
+      "file": "abfaa21f5adc3af9.wav"
+    },
+    {
+      "key": 72,
+      "hash": "f62dc61b58446a257fb5a4c23b4b23220261ffc8ee6f2962b94b04412c24c4ff",
+      "file": "f62dc61b58446a25.wav"
+    },
+    {
+      "key": 84,
+      "hash": "af5ba432148d5280388e5a5911361a41c40060a4c9d73c1eb3c0b2ace24e77d7",
+      "file": "af5ba432148d5280.wav"
+    }
+  ],
+  "Acoustic Guitar": [
+    {
+      "key": 36,
+      "hash": "bc34718abbbbec60642c3b8b60f378cbc6e04d9ca717f9f645fb4f56899c208d",
+      "file": "bc34718abbbbec60.wav"
+    },
+    {
+      "key": 48,
+      "hash": "43d1e157acb663274e534e36f3ae459d757a52a75726f1449bd1ad1ae9c323fb",
+      "file": "43d1e157acb66327.wav"
+    },
+    {
+      "key": 60,
+      "hash": "e831e571c11aa68ac501d116d72f12170493e26c97b76ca952ba1434b8941524",
+      "file": "e831e571c11aa68a.wav"
+    },
+    {
+      "key": 72,
+      "hash": "6f7e2ae5e93c4175c464a732aa1abeed37a00f6ba8a1a3efe06931f757ec26b9",
+      "file": "6f7e2ae5e93c4175.wav"
+    },
+    {
+      "key": 84,
+      "hash": "cc0110d0c638c641e920f21e0d5ba72d0b1f9384554cc81aac1bb2e6f08bf5da",
+      "file": "cc0110d0c638c641.wav"
+    }
+  ],
+  "Nylon Guitar": [
+    {
+      "key": 36,
+      "hash": "5ecdf11caff42468090d01e3e772c3686463acbb1ab4979dfcc8c955d7864358",
+      "file": "5ecdf11caff42468.wav"
+    },
+    {
+      "key": 48,
+      "hash": "91ec3b525e8c88145866619c3b4aecd99346f16ca3e4eef272e51a0634fd274d",
+      "file": "91ec3b525e8c8814.wav"
+    },
+    {
+      "key": 60,
+      "hash": "6ba04aae59aa6d2d457c9c3a03a0e1db569cc2240c0ff2c707da991913609982",
+      "file": "6ba04aae59aa6d2d.wav"
+    },
+    {
+      "key": 72,
+      "hash": "cad83ba34ee33d1142792bd57b697154cff5df66abe48b81bbb8ec4f25f52d0e",
+      "file": "cad83ba34ee33d11.wav"
+    },
+    {
+      "key": 84,
+      "hash": "7dbb97b79fbaf8080499c4587f5e9a17c838f9de605acd2509767f3d6be13e68",
+      "file": "7dbb97b79fbaf808.wav"
+    }
+  ],
+  "Clean Electric Guitar": [
+    {
+      "key": 36,
+      "hash": "70ff164f2946b669d57cd8bbababbde62dbd5b907117f29edd7614e719591713",
+      "file": "70ff164f2946b669.wav"
+    },
+    {
+      "key": 48,
+      "hash": "838e417af869cd0da473d41c375241bd52cfdc066b08b5ed75e4fbe11ef4144f",
+      "file": "838e417af869cd0d.wav"
+    },
+    {
+      "key": 60,
+      "hash": "74e4be8784502039818a193d58023c969d07edba28fc26bc3af91d25fb085d97",
+      "file": "74e4be8784502039.wav"
+    },
+    {
+      "key": 72,
+      "hash": "c44382e553166be0ed4ad8929d51728e22d89239ca2cf3cb05dcba994af46a69",
+      "file": "c44382e553166be0.wav"
+    },
+    {
+      "key": 84,
+      "hash": "dcfe5be373c96cc83699aaf31e0e3a47d31cd7bce716f276b399434692f08639",
+      "file": "dcfe5be373c96cc8.wav"
+    }
+  ]
+}

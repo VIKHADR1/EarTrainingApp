@@ -1,0 +1,124 @@
+package app;
+
+import app.adaptive.Adaptive;
+import app.adaptive.Adaptive.*;
+import app.common.Rules;
+import app.curriculum.Lesson;
+import app.curriculum.Plan;
+import app.theory.Music;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import static org.junit.jupiter.api.Assertions.*;
+import static app.theory.Music.*;
+
+class DomainTest {
+    static Rules rules() throws Exception {
+        var p=new Properties();
+        try(var in=DomainTest.class.getResourceAsStream("/practice.properties")){p.load(in);}
+        return new Binder(new MapConfigurationPropertySource(p)).bind("practice",Rules.class).get();
+    }
+    @Test void spelling(){
+        String[] major={"C D E F G A B","D♭ E♭ F G♭ A♭ B♭ C","D E F♯ G A B C♯","E♭ F G A♭ B♭ C D",
+            "E F♯ G♯ A B C♯ D♯","F G A B♭ C D E","F♯ G♯ A♯ B C♯ D♯ E♯","G A B C D E F♯",
+            "A♭ B♭ C D♭ E♭ F G","A B C♯ D E F♯ G♯","B♭ C D E♭ F G A","B C♯ D♯ E F♯ G♯ A♯"};
+        String[] minor={"C D E♭ F G A♭ B♭","C♯ D♯ E F♯ G♯ A B","D E F G A B♭ C","D♯ E♯ F♯ G♯ A♯ B C♯",
+            "E F♯ G A B C D","F G A♭ B♭ C D♭ E♭","F♯ G♯ A B C♯ D E","G A B♭ C D E♭ F",
+            "G♯ A♯ B C♯ D♯ E F♯","A B C D E F G","B♭ C D♭ E♭ F G♭ A♭","B C♯ D E F♯ G A"};
+        for(int k=0;k<12;k++)for(int d=0;d<7;d++){
+            assertEquals(major[k].split(" ")[d],spell(MAJOR.get(k),d,IONIAN[d]));
+            assertEquals(minor[k].split(" ")[d],spell(MINOR.get(k),d,AEOLIAN[d]));
+        }
+        assertEquals("F♯♯",spell("G♯",6,11));
+        assertEquals("B♭♭",spell("D♭",5,8));
+    }
+    @Test void thousandProgressions(){
+        var rng=new Random(317);
+        var seen=new HashSet<List<String>>();
+        for(int count=0;count<1000;count++){
+            var phrase=Music.progression(rng);
+            var sequence=phrase.numerals();
+            seen.add(sequence);
+            assertTrue(sequence.size()>=2&&(sequence.size()<=8||sequence.equals(SONGS.getLast())));
+            assertEquals(0,phrase.beats()*sequence.size()%(phrase.meter().equals("4/4")?4:3));
+            for(int i=0;i<sequence.size();i++){
+                var f=FUNCTIONS.get(sequence.get(i));
+                var pitches=phrase.tones().get(i);
+                assertEquals((phrase.key()+f.shift())%12,pitches.getFirst()%12);
+                var want=new TreeSet<Integer>();var got=new TreeSet<Integer>();
+                for(int n:FORMS[f.quality()])want.add((phrase.key()+f.shift()+n)%12);
+                for(int j=0;j<4;j++){
+                    int pitch=pitches.get(j);
+                    assertTrue(pitch>=40&&pitch<=81);
+                    got.add(pitch%12);
+                    if(i>0)assertTrue(Math.abs(pitch-phrase.tones().get(i-1).get(j))<=12);
+                }
+                assertEquals(want,got);
+                if(i>0&&!SONGS.contains(sequence))assertTrue(NEXT.get(sequence.get(i-1)).contains(sequence.get(i)));
+            }
+        }
+        assertTrue(seen.containsAll(SONGS));
+    }
+    @Test void everyStageGeneratesAnswerableQuestions()throws Exception{
+        var rules=rules();
+        var engine=new Lesson(new Random(61),rules);
+        for(String t:Lesson.TRACKS)for(int l=1;l<=rules.levels().get(t);l++)for(String target:Lesson.options(t,l)){
+            var p=engine.generate(new Item(t,target),l,2,false,100);
+            assertTrue(p.choices().containsAll(p.expected()));
+            assertTrue(Lesson.CATALOG.containsAll(p.choices()));
+            assertEquals(p.tones().size(),p.render(p.expected()).size());
+            if(t.equals("absolute")){assertEquals(1,p.tones().size());assertEquals(0,p.replays());assertTrue(p.deadline()>=1500);}
+        }
+    }
+    @Test void masteryAndCalendar()throws Exception{
+        var r=rules();var s=new State();
+        var date=LocalDate.of(2026,3,7);
+        var history=new ArrayList<Day>();
+        for(int i=0;i<40;i++){
+            LocalDate d=date.plusDays(i/15);
+            s.update(d,true,"IV",1300,r);
+            history.add(new Day(d,true));
+        }
+        assertEquals(8,s.effectiveHalfLife(r));
+        assertTrue(s.metrics(date.plusDays(2),r).mastered());
+        assertEquals(.5,s.metrics(date.plusDays(10),r).due(),.000001);
+        assertTrue(Adaptive.promotes(history,r));
+        assertFalse(Adaptive.promotes(history.subList(1,40),r));
+        assertFalse(Adaptive.promotes(Collections.nCopies(40,new Day(date,true)),r));
+        var zone=ZoneId.of("America/New_York");
+        assertEquals(23,Duration.between(date.plusDays(1).atStartOfDay(zone),date.plusDays(2).atStartOfDay(zone)).toHours());
+        assertEquals(25,Duration.between(LocalDate.of(2026,11,1).atStartOfDay(zone),LocalDate.of(2026,11,2).atStartOfDay(zone)).toHours());
+    }
+    @Test void confusionSimulation()throws Exception{
+        var r=rules();var date=LocalDate.of(2026,3,1);
+        var rng=new Random(42);var state=new State();
+        for(int i=0;i<20;i++)state.update(date.plusDays(i/5),i%4!=0,"ii",1800,r);
+        var m=state.metrics(date.plusDays(4),r);
+        assertEquals(.25,m.confusion());
+        assertEquals("ii",state.confusion());
+        var p=new Plan();p.levels.put("progressions",4);
+        var iv=new Item("progressions","IV");
+        p.build(Plan.Kind.regular,"progressions",Map.of(iv.code(),state),date,r,rng);
+        p.items.set(0,iv);
+        var q=p.question(0,r,rng);
+        p.advance(0,q,false,state,r,date,Clock.systemUTC());
+        assertEquals(6,p.contrasts.size());
+        assertEquals("ii",p.items.get(1).target());
+        System.out.println("IV vs ii seed 42 "+m+" contrasts="+p.items.subList(1,7));
+    }
+    @Test void dailyOrderAndStaircase()throws Exception{
+        var rules=rules();var rng=new Random(1);var d=LocalDate.now();
+        var plan=new Plan();plan.build(Plan.Kind.daily,"notes",Map.of(),d,rules,rng);
+        assertEquals(60,plan.items.size());
+        assertTrue(plan.items.subList(0,30).stream().allMatch(i->i.track().equals("absolute")));
+        for(int i=1;i<60;i++)assertNotEquals(plan.items.get(i-1),plan.items.get(i));
+        var fine=new Plan();fine.build(Plan.Kind.regular,"fine",Map.of(),d,rules,rng);
+        for(int i=0;i<2;i++)fine.advance(i,fine.question(i,rules,rng),true,null,rules,d,Clock.systemUTC());
+        assertEquals(90,fine.cents);
+        fine.advance(2,fine.question(2,rules,rng),false,null,rules,d,Clock.systemUTC());
+        assertEquals(100,fine.cents);
+        assertEquals(1,fine.reversals);
+    }
+}

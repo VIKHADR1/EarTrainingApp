@@ -1,0 +1,14 @@
+**
+!package.json
+!pnpm-lock.yaml
+!src/
+!src/**
+!public/
+!public/**
+!.figma/
+!.figma/make/
+!.figma/make/site.json
+!vite.config.ts
+!tsconfig.json
+!index.html
+!Caddyfile
