@@ -11,9 +11,11 @@
   --color-line: var(--line);
   --color-wash: var(--wash);
   --color-accent: var(--accent);
-  --color-brand: #d5f784;
-  --color-stage: #14251d;
-  --color-stage-ink: #f4f8e9;
+  --color-brand: #3f72af;
+  --color-brand-ink: #f9f7f7;
+  --color-stage: #112d4e;
+  --color-stage-ink: #f9f7f7;
+  --color-mist: #dbe2ef;
 }
 
 @keyframes signal {
@@ -28,23 +30,23 @@
 @layer base {
   :root {
     color-scheme: light;
-    --paper: #f6f7ef;
-    --panel: #fdfdf7;
-    --ink: #17231c;
-    --muted: #4e5c51;
-    --line: #ccd4c8;
-    --wash: #e7eddf;
-    --accent: #2c6547;
+    --paper: #f9f7f7;
+    --panel: #dbe2ef;
+    --ink: #112d4e;
+    --muted: color-mix(in srgb, #112d4e 78%, #f9f7f7);
+    --line: color-mix(in srgb, #112d4e 20%, #dbe2ef);
+    --wash: color-mix(in srgb, #dbe2ef 68%, #f9f7f7);
+    --accent: color-mix(in srgb, #3f72af 82%, #112d4e);
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --paper: #121b16;
-    --panel: #1a261e;
-    --ink: #f0f5e9;
-    --muted: #b5c5b7;
-    --line: #3d5143;
-    --wash: #26392c;
-    --accent: #c5ec89;
+    --paper: color-mix(in srgb, #112d4e 72%, black);
+    --panel: #112d4e;
+    --ink: #f9f7f7;
+    --muted: #dbe2ef;
+    --line: color-mix(in srgb, #112d4e 72%, #dbe2ef);
+    --wash: color-mix(in srgb, #112d4e 72%, #3f72af);
+    --accent: #dbe2ef;
   }
   html {
     -webkit-font-smoothing: antialiased;

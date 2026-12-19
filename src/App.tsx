@@ -9,7 +9,7 @@ function Icon({name, size=20, className=''}:{name:string;size?:number;className?
 }
 const wrap='mx-auto w-full max-w-[1392px] px-6 sm:px-10 xl:px-16'
 const subtle='inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-wash'
-const primary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-[#6e853e] bg-brand px-5 text-sm font-semibold text-stage transition hover:bg-[#e3ffa5] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-55'
+const primary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-transparent bg-brand px-5 text-sm font-semibold text-brand-ink transition hover:bg-[color-mix(in_srgb,var(--color-brand)_78%,var(--color-stage))] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-55'
 const secondary='inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-line px-5 text-sm font-semibold transition hover:bg-wash active:scale-[.98]'
 const eyebrow='font-mono text-sm font-medium uppercase tracking-[.08em] text-accent'
 const heading='text-[clamp(2rem,4.4vw,3.15rem)] leading-[1.07] font-semibold tracking-[-.065em]'
@@ -29,14 +29,14 @@ type Question={prompt:string;options:string[];correct:string;tones:number[][];hi
 const getDay=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`
 
 function Logo({onClick}:{onClick:()=>void}) {
-  return <button onClick={onClick} aria-label="Aural home" className="inline-flex min-h-11 items-center gap-2 text-[27px] leading-none font-semibold tracking-[-.07em]"><span className="grid size-8 place-items-center rounded-full bg-stage text-brand ring-1 ring-line"><Icon name="wave" size={20}/></span>aural</button>
+  return <button onClick={onClick} aria-label="Aural home" className="inline-flex min-h-11 items-center gap-2 text-[27px] leading-none font-semibold tracking-[-.07em]"><span className="grid size-8 place-items-center rounded-full bg-stage text-mist ring-1 ring-line"><Icon name="wave" size={20}/></span>aural</button>
 }
 function Wave({active=false}:{active?:boolean}) {
   return <div aria-hidden="true" className="flex h-20 items-center justify-center gap-[4px] overflow-hidden">{Array.from({length:49},(_,i)=><span key={i} className="w-[4px] shrink rounded-full bg-current" style={{height:5+Math.abs(Math.sin(i*1.5))*(12+48*Math.exp(-((i-24)**2)/145)),opacity:.35+Math.abs(Math.cos(i))*.6,animation:active?`signal ${.38+(i%8)*.1}s ease-in-out ${i*-.03}s infinite`:undefined}}/>)}</div>
 }
 function Resonance({active=false}:{active?:boolean}) {
   return <svg viewBox="0 0 800 360" className="h-full w-full" aria-hidden="true" fill="none">
-    <path d="M24 180h752M400 16v328" stroke="#98bd98" strokeOpacity=".32" strokeDasharray="3 7"/>
+    <path d="M24 180h752M400 16v328" stroke="var(--color-mist)" strokeOpacity=".32" strokeDasharray="3 7"/>
     <g style={{transformOrigin:'400px 180px',animation:active?'signal .95s ease-in-out infinite':undefined}}>
       {Array.from({length:30},(_,i)=>{
         const d=Array.from({length:145},(_,j)=>{
@@ -45,10 +45,10 @@ function Resonance({active=false}:{active?:boolean}) {
           const y=180+(32+i*3.7)*Math.sin(t+phase)+22*Math.sin(3*t)
           return `${j?'L':'M'}${x.toFixed(1)},${y.toFixed(1)}`
         }).join(' ')
-        return <path key={i} d={`${d}Z`} stroke={i%5===0?'#d5f784':'#a5d3a2'} strokeWidth={i%5===0?1.6:1} opacity={.26+i*.018}/>
+        return <path key={i} d={`${d}Z`} stroke={i%5===0?'var(--color-stage-ink)':'var(--color-mist)'} strokeWidth={i%5===0?1.6:1} opacity={.26+i*.018}/>
       })}
     </g>
-    <circle cx="400" cy="180" r="4" fill="#d5f784"/><path d="M24 173v14m752-14v14" stroke="#98bd98"/>
+    <circle cx="400" cy="180" r="4" fill="var(--color-stage-ink)"/><path d="M24 173v14m752-14v14" stroke="var(--color-mist)"/>
   </svg>
 }
 
@@ -57,8 +57,8 @@ function Piano({selected='', onNote}:{selected?:string;onNote?:(n:string)=>void}
   const blacks:Record<string,string>={C:'C♯',D:'D♯',F:'F♯',G:'G♯',A:'A♯'}
   return <div className="relative flex h-24 gap-0.5 rounded-lg bg-stage p-0.5">
     {whites.map((n,i)=><div key={i} className="relative min-w-0 flex-1">
-      <button aria-pressed={selected===n} onClick={()=>onNote?.(n)} className={`flex h-full w-full items-end justify-center rounded-b-md pb-2 text-sm font-semibold text-stage ${selected===n?'bg-brand':'bg-white hover:bg-[#e7efdc]'}`}>{n}</button>
-      {blacks[n]&&<button aria-label={blacks[n]} aria-pressed={selected===blacks[n]} onClick={()=>onNote?.(blacks[n])} className={`absolute top-0 -right-[32%] z-10 h-[64%] w-[60%] rounded-b-md ring-1 ring-stage focus-visible:outline-[#78934e] ${selected===blacks[n]?'bg-brand':'bg-stage hover:bg-[#37533e]'}`}/>}
+      <button aria-pressed={selected===n} onClick={()=>onNote?.(n)} className={`flex h-full w-full items-end justify-center rounded-b-md pb-2 text-sm font-semibold focus-visible:outline-brand ${selected===n?'bg-brand text-brand-ink':'bg-stage-ink text-stage hover:bg-mist'}`}>{n}</button>
+      {blacks[n]&&<button aria-label={blacks[n]} aria-pressed={selected===blacks[n]} onClick={()=>onNote?.(blacks[n])} className={`absolute top-0 -right-[32%] z-10 h-[64%] w-[60%] rounded-b-md ring-1 ring-stage focus-visible:outline-brand ${selected===blacks[n]?'bg-brand':'bg-stage hover:bg-brand'}`}/>}
     </div>)}
   </div>
 }
@@ -131,15 +131,15 @@ function Landing({go,theme,toggle,play,playing,start}:{go:(p:string)=>void;theme
           <h1 className="text-[clamp(2.65rem,7.9vw,7.4rem)] leading-[.92] font-medium tracking-[-.085em]">Train your ears.<br/>Understand <span className="text-accent">music.</span></h1>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4 lg:block lg:pb-1"><p className="max-w-[230px] text-base leading-relaxed text-muted">Ear training for notes, intervals, and harmony.</p><button className={`${primary} lg:mt-5`} onClick={start}>Start Training <Icon name="arrow" size={17}/></button></div>
         </div>
-        <div className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-xl bg-stage bg-[radial-gradient(ellipse_at_52%_45%,#294632,transparent_68%)] text-stage-ink sm:min-h-[300px] xl:min-h-[350px]">
+        <div className="relative isolate flex min-h-60 flex-col justify-end overflow-hidden rounded-xl bg-stage bg-[radial-gradient(ellipse_at_52%_45%,#3f72af,transparent_68%)] text-stage-ink sm:min-h-[300px] xl:min-h-[350px]">
           <div className="pointer-events-none absolute inset-x-0 top-0 bottom-14 sm:inset-y-0 sm:left-20 sm:right-10"><Resonance active={playing}/></div>
           <div className="relative flex items-center justify-between gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
-            <button aria-label="Play middle C" onClick={play} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#8aa88c] bg-stage px-3.5 text-sm font-semibold text-stage-ink transition hover:bg-[#314b36]"><Icon name={playing?'wave':'play'} size={17} className="text-brand"/> Middle C</button>
-            <span className="font-mono text-sm text-[#c9dfc8]">261.63 Hz</span>
+            <button aria-label="Play middle C" onClick={play} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-mist/55 bg-stage px-3.5 text-sm font-semibold text-stage-ink transition hover:bg-brand"><Icon name={playing?'wave':'play'} size={17} className="text-mist"/> Middle C</button>
+            <span className="font-mono text-sm text-mist">261.63 Hz</span>
           </div>
         </div>
       </section>
-      <section id="features" className="scroll-mt-4 border-y border-line">
+      <section id="features" className="scroll-mt-4 border-y border-line bg-wash">
         <div className={`${wrap} grid gap-6 py-10 md:grid-cols-[.73fr_1.27fr] md:py-13`}>
           <h2 className={heading}>What you’ll train</h2>
           <div className="divide-y divide-line border-y border-line">
@@ -222,8 +222,8 @@ function Exercise({id,index,total,q,answer,setAnswer,submit,next,back,playing,li
     <h1 className="mt-9 text-[clamp(1.8rem,5vw,3.1rem)] leading-[1.12] font-semibold tracking-[-.055em]">{q.prompt}</h1>
     <div className="mt-6 grid gap-6 md:grid-cols-[.9fr_1.1fr] md:items-start md:gap-10">
     <div className="rounded-xl bg-stage px-4 py-6 text-center text-stage-ink sm:py-8">
-      <div className="mb-4 text-brand"><Wave active={playing}/></div>
-      <div className="flex flex-wrap items-center justify-center gap-2"><button onClick={listen} className={`${primary} focus-visible:outline-brand`}><Icon name="play" size={17}/>{playing?'Playing audio':'Play audio'}</button><button onClick={listen} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-[#314b36]"><Icon name="replay" size={17}/> Replay</button></div>
+      <div className="mb-4 text-mist"><Wave active={playing}/></div>
+      <div className="flex flex-wrap items-center justify-center gap-2"><button onClick={listen} className={`${primary} focus-visible:outline-mist`}><Icon name="play" size={17}/>{playing?'Playing audio':'Play audio'}</button><button onClick={listen} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-brand"><Icon name="replay" size={17}/> Replay</button></div>
       {audioError&&<p role="status" className="mt-3 text-sm">{audioError}</p>}
     </div>
     {!feedback?<div className="min-w-0 md:pt-2">
@@ -338,7 +338,7 @@ export default function App() {
         <section className="relative isolate flex min-h-56 items-end overflow-hidden rounded-xl bg-stage p-5 text-stage-ink sm:p-8">
           <div className="pointer-events-none absolute inset-y-0 -right-[16%] w-[96%] opacity-65 sm:-right-[11%] sm:w-[83%]"><Resonance/></div>
           <div className="absolute inset-0 bg-linear-to-r from-stage via-stage/65 to-transparent"/>
-          <div className="relative"><h2 className="text-[clamp(2rem,5.4vw,4.1rem)] leading-[.98] font-medium tracking-[-.065em]">{tracks.find(t=>t.id===nextId)?.name}</h2><button className={`${primary} mt-5 focus-visible:outline-brand`} onClick={()=>start(nextId)}><Icon name="play" size={16}/> Continue Training</button></div>
+          <div className="relative"><h2 className="text-[clamp(2rem,5.4vw,4.1rem)] leading-[.98] font-medium tracking-[-.065em]">{tracks.find(t=>t.id===nextId)?.name}</h2><button className={`${primary} mt-5 focus-visible:outline-mist`} onClick={()=>start(nextId)}><Icon name="play" size={16}/> Continue Training</button></div>
         </section>
         <div className="divide-y divide-line border-y border-line">
           {[['Streak',`${streak(history)} days`,'fire'],['Daily practice',`${minutes} / ${goal} min`,'clock'],['Accuracy',`${acc(history)}%`,'chart']].map(([label,value,icon])=><div key={label} className="flex min-h-[72px] items-center justify-between gap-3 py-3"><span className="flex items-center gap-2 text-sm text-muted"><Icon name={icon} size={17}/>{label}</span><strong className="text-base font-semibold tabular-nums">{value}</strong></div>)}
