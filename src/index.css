@@ -11,7 +11,7 @@
   --color-line: var(--line);
   --color-wash: var(--wash);
   --color-accent: var(--accent);
-  --color-brand: #3f72af;
+  --color-brand: var(--brand);
   --color-brand-ink: #f9f7f7;
   --color-stage: var(--stage);
   --color-stage-ink: #f9f7f7;
@@ -37,20 +37,22 @@
     --line: color-mix(in srgb, #112d4e 20%, #dbe2ef);
     --wash: color-mix(in srgb, #dbe2ef 68%, #f9f7f7);
     --accent: color-mix(in srgb, #3f72af 82%, #112d4e);
+    --brand: #3f72af;
     --stage: #112d4e;
     --stage-glow: #3f72af;
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --paper: #141415;
-    --panel: #1b1c1e;
-    --ink: #f9f7f7;
-    --muted: color-mix(in srgb, #dbe2ef 84%, #1b1c1e);
-    --line: #3b3d41;
-    --wash: #202124;
-    --accent: color-mix(in srgb, #dbe2ef 75%, #3f72af);
-    --stage: #232428;
-    --stage-glow: color-mix(in srgb, #3f72af 18%, #232428);
+    --paper: #24272d;
+    --panel: #2b2f36;
+    --ink: #e9edf3;
+    --muted: #bdc6d3;
+    --line: #464e5b;
+    --wash: #2d323a;
+    --accent: color-mix(in srgb, #dbe2ef 84%, #3f72af);
+    --brand: color-mix(in srgb, #3f72af 78%, #555e6d);
+    --stage: #2d333d;
+    --stage-glow: color-mix(in srgb, #3f72af 12%, #2d333d);
   }
   html {
     -webkit-font-smoothing: antialiased;
