@@ -1037,7 +1037,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-.row-title button {
+.row-title button:not(.bg-brand) {
   font-weight: 650;
   color: var(--accent);
   font-size: 14px;
@@ -1442,22 +1442,19 @@
 /* Cool tones for low-light listening */
 [data-theme="dark"] .daily-banner,
 [data-theme="dark"] .exercise-frame .bg-stage:has(.text-mist) {
-  background:
-    radial-gradient(ellipse at 92% 15%, #27728b 0%, transparent 58%),
-    linear-gradient(122deg, #132d49, #1e4c79);
-  box-shadow: inset 0 0 0 1px #88cfff26;
+  background: var(--stage);
 }
 [data-theme="dark"] .daily-banner button,
 [data-theme="dark"] .exercise-frame .bg-stage button.bg-brand {
-  background: #d7ecff;
-  color: #133451;
+  background: #eeecff;
+  color: #342e83;
 }
 [data-theme="dark"] .logo span {
-  background: linear-gradient(145deg, #67cfdf, #3373bc);
+  background: var(--brand);
 }
 [data-theme="dark"] .tone-notes,
 [data-theme="dark"] .tone-absolute {
-  --tint: #87abff;
+  --tint: #ad9aff;
 }
 [data-theme="dark"] .tone-intervals {
   --tint: #55d4c9;
@@ -1473,16 +1470,13 @@
   stroke: var(--accent);
 }
 [data-theme="dark"] .bars i {
-  background: linear-gradient(#73cbe0, var(--brand));
+  background: var(--accent);
 }
 [data-theme="dark"] .bars > div:hover i {
   background: #62d5c5;
 }
 [data-theme="dark"] .click-ink {
   background: var(--accent);
-}
-[data-theme="dark"] .frame .bg-brand {
-  box-shadow: 0 4px 14px #07152240;
 }
 .portrait {
   display: grid;
