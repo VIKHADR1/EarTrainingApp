@@ -36,6 +36,7 @@ export default function App() {
     staleTime: Infinity,
   });
   const signed = !!bootstrap.data?.settings;
+  const registrationEnabled = bootstrap.data?.registrationEnabled ?? false;
   const progress = useQuery({
     queryKey: ["progress"],
     queryFn: api.progress,
@@ -370,6 +371,7 @@ export default function App() {
         password,
         name: String(form.get("name") || ""),
         zone,
+        acceptedTerms: page === "signup" && form.get("acceptedTerms") === "on",
       });
       cache.setQueryData(["identity"], identity);
       const saved = identity.settings!;
@@ -441,12 +443,13 @@ export default function App() {
         error={audioError}
         playing={playing}
         start={startFlow}
+        registrationEnabled={registrationEnabled}
       />
     );
   else if (signing)
     view = (
       <Frame go={go} theme={theme} toggle={toggle}>
-        <main className="mx-auto max-w-[480px] px-5 py-12 sm:py-20">
+        <main id="main-content" className="mx-auto max-w-[480px] px-5 py-12 sm:py-20">
           <Title
             title={
               page === "signin"
@@ -456,97 +459,163 @@ export default function App() {
                   : "Reset your password"
             }
           />
-          <form onSubmit={auth} key={page} className="mt-7 space-y-4 border-t border-line pt-6">
-            {page === "signup" && (
-              <label className="block text-sm font-semibold">
-                Name
-                <input className={field} name="name" autoComplete="name" required />
-              </label>
-            )}
-            {page !== "reset" && (
-              <label className="block text-sm font-semibold">
-                Email
-                <input
-                  className={field}
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  defaultValue={email}
-                  required
-                  placeholder="you@example.com"
-                />
-              </label>
-            )}
-            {page !== "forgot" && (
-              <label className="block text-sm font-semibold">
-                Password
-                <input
-                  className={field}
-                  type="password"
-                  name="password"
-                  minLength={8}
-                  maxLength={72}
-                  autoComplete={page === "signin" ? "current-password" : "new-password"}
-                  required
-                  placeholder="At least 8 characters"
-                />
-              </label>
-            )}
-            <p className="text-sm text-muted">
-              {page === "forgot"
-                ? "We’ll email a link to reset your password."
-                : page === "signin"
-                  ? "Sign in to continue your practice."
-                  : "Use at least 8 characters."}
-            </p>
-            {notice && (
-              <p className="rounded-lg bg-wash p-3 text-sm" role="status">
-                {notice}
+          {page === "signup" && !registrationEnabled ? (
+            <section className="mt-7 space-y-4 border-t border-line pt-6" role="status">
+              <p className="font-semibold">New account creation is paused.</p>
+              <p className="text-sm text-muted">
+                Child privacy and safety safeguards, including age and parent or guardian rules,
+                must be finalized before registration opens. Existing account holders can still sign
+                in.
               </p>
-            )}
-            <button
-              className={`${primary} w-full`}
-              type="submit"
-              disabled={busy || !bootstrap.data}
-            >
-              {page === "signin"
-                ? "Sign In"
-                : page === "signup"
-                  ? "Create Account"
-                  : page === "reset"
-                    ? "Set new password"
-                    : "Send reset link"}{" "}
-              <Icon name="arrow" size={17} />
-            </button>
-            <div className="flex flex-wrap justify-between gap-1">
-              {page === "signin" ? (
-                <>
-                  <button
-                    type="button"
-                    className={`${subtle} text-accent`}
-                    onClick={() => go("signup")}
-                  >
-                    Create account
-                  </button>
-                  <button
-                    type="button"
-                    className={`${subtle} text-accent`}
-                    onClick={() => go("forgot")}
-                  >
-                    Forgot password?
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className={`${subtle} text-accent`}
-                  onClick={() => go("signin")}
+              <p className="text-sm text-muted">
+                Review the{" "}
+                <a
+                  className="text-accent underline"
+                  href="/#privacy"
+                  target="_blank"
+                  rel="noreferrer"
                 >
-                  Back to sign in
-                </button>
+                  draft Privacy Notice
+                </a>{" "}
+                and{" "}
+                <a
+                  className="text-accent underline"
+                  href="/#terms"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  draft Terms of Use
+                </a>
+                .
+              </p>
+              <button type="button" className={secondary} onClick={() => go("landing")}>
+                Return to Aural
+              </button>
+            </section>
+          ) : (
+            <form onSubmit={auth} key={page} className="mt-7 space-y-4 border-t border-line pt-6">
+              {page === "signup" && (
+                <label className="block text-sm font-semibold">
+                  Name
+                  <input className={field} name="name" autoComplete="name" required />
+                </label>
               )}
-            </div>
-          </form>
+              {page === "signup" && (
+                <label className="flex items-start gap-3 text-sm">
+                  <input
+                    className="mt-1 h-4 w-4 accent-accent"
+                    type="checkbox"
+                    name="acceptedTerms"
+                    required
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <a
+                      className="text-accent underline"
+                      href="/#terms"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Terms of Use
+                    </a>{" "}
+                    and acknowledge the{" "}
+                    <a
+                      className="text-accent underline"
+                      href="/#privacy"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Privacy Notice
+                    </a>
+                    .
+                  </span>
+                </label>
+              )}
+              {page !== "reset" && (
+                <label className="block text-sm font-semibold">
+                  Email
+                  <input
+                    className={field}
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    defaultValue={email}
+                    required
+                    placeholder="you@example.com"
+                  />
+                </label>
+              )}
+              {page !== "forgot" && (
+                <label className="block text-sm font-semibold">
+                  Password
+                  <input
+                    className={field}
+                    type="password"
+                    name="password"
+                    minLength={8}
+                    maxLength={72}
+                    autoComplete={page === "signin" ? "current-password" : "new-password"}
+                    required
+                    placeholder="At least 8 characters"
+                  />
+                </label>
+              )}
+              <p className="text-sm text-muted">
+                {page === "forgot"
+                  ? "We’ll email a link to reset your password."
+                  : page === "signin"
+                    ? "Sign in to continue your practice."
+                    : "Use at least 8 characters."}
+              </p>
+              {notice && (
+                <p className="rounded-lg bg-wash p-3 text-sm" role="status">
+                  {notice}
+                </p>
+              )}
+              <button
+                className={`${primary} w-full`}
+                type="submit"
+                disabled={busy || !bootstrap.data}
+              >
+                {page === "signin"
+                  ? "Sign In"
+                  : page === "signup"
+                    ? "Create Account"
+                    : page === "reset"
+                      ? "Set new password"
+                      : "Send reset link"}{" "}
+                <Icon name="arrow" size={17} />
+              </button>
+              <div className="flex flex-wrap justify-between gap-1">
+                {page === "signin" ? (
+                  <>
+                    <button
+                      type="button"
+                      className={`${subtle} text-accent`}
+                      onClick={() => go("signup")}
+                    >
+                      Create account
+                    </button>
+                    <button
+                      type="button"
+                      className={`${subtle} text-accent`}
+                      onClick={() => go("forgot")}
+                    >
+                      Forgot password?
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${subtle} text-accent`}
+                    onClick={() => go("signin")}
+                  >
+                    Back to sign in
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
         </main>
       </Frame>
     );
@@ -1157,6 +1226,9 @@ export default function App() {
       className="min-h-screen outline-none transition-colors"
       aria-busy={busy}
     >
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <div
         key={page}
         className={

@@ -61,7 +61,7 @@ export default function Shell({
             <Avatar name={name} avatar={avatar} />
           </button>
         </header>
-        <main key={page} className={"screen-" + page}>
+        <main id="main-content" key={page} className={"screen-" + page}>
           {children}
         </main>
       </div>

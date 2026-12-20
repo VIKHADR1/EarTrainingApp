@@ -32,6 +32,7 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
   await page.getByLabel("Name").fill("Test player");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
+  await page.getByRole("checkbox").check();
   await button(page, "Create Account").click();
   for (let i = 0; i < 3; i++) await button(page, "Continue").click();
   await button(page, "Start placement").click();
@@ -142,11 +143,28 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
 });
 test("public preview stays separate", async ({ page }) => {
   await page.goto("/");
-  await button(page, "Try an exercise").click();
+  await button(page, "Try an exercise").first().click();
   for (let i = 0; i < 3; i++) {
     await answer(page);
     await button(page, i === 2 ? "See results" : "Next question").click();
   }
   await button(page, "Finish").click();
   await expect(button(page, "Sign In")).toBeVisible();
+});
+test("legal information and essential-only cookie notice are reachable", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Cookie notice" })).toBeVisible();
+  await expect(page.getByText(/No analytics, advertising, or third-party embeds/)).toBeVisible();
+  await button(page, "Dismiss cookie notice").click();
+  await expect(page.getByRole("region", { name: "Cookie notice" })).toHaveCount(0);
+
+  for (const [label, heading] of [
+    ["Privacy Notice", "Privacy Notice"],
+    ["Terms of Use", "Terms of Use"],
+    ["Cookie Policy", "Cookie Policy"],
+    ["Accessibility", "Accessibility"],
+  ]) {
+    await page.getByRole("link", { name: label, exact: true }).last().click();
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+  }
 });

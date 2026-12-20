@@ -39,6 +39,9 @@ public class Identity {
     final ObjectProvider<JavaMailSender> mail;
     final Clock clock;
     final String dummy;
+    @Value("${aural.signup.enabled:false}") boolean signupEnabled;
+    @Value("${aural.terms.version:2026-12-20-draft}") String termsVersion;
+    @Value("${aural.privacy.version:2026-12-20-draft}") String privacyNoticeVersion;
     @Value("${aural.origin}") String origin;
     @Value("${aural.from}") String from;
 
@@ -58,15 +61,15 @@ public class Identity {
         @Pattern(regexp="Grand Piano|Electric Piano|Acoustic Guitar|Nylon Guitar|Clean Electric Guitar") String playback,
         Boolean drums, Boolean pick) {}
     public record Credentials(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(min=8,max=72) String password,
-                              @Size(max=80) String name,@Size(max=64) String zone) {}
+                              @Size(max=80) String name,@Size(max=64) String zone,Boolean acceptedTerms) {}
     record EmailOnly(@Email @NotBlank @Size(max=254) String email) {}
     record Reset(@NotBlank @Size(max=120) String token,@NotBlank @Size(min=8,max=72) String password) {}
     record Change(@NotBlank @Size(max=72) String current,@NotBlank @Size(min=8,max=72) String password) {}
-    record Bootstrap(String csrf,Settings settings,List<String> catalog) {}
+    record Bootstrap(String csrf,Settings settings,List<String> catalog,boolean registrationEnabled) {}
 
     @GetMapping("/health") Map<String,String> health(){return Map.of("status","ok");}
     @GetMapping("/bootstrap") Bootstrap load(CsrfToken csrf,Principal user){
-        return new Bootstrap(csrf.getToken(),user==null?null:settings(user),Lesson.CATALOG);
+        return new Bootstrap(csrf.getToken(),user==null?null:settings(user),Lesson.CATALOG,signupEnabled);
     }
     static String normalize(String email){return email.strip().toLowerCase(Locale.ROOT);}
     static void validateZone(String zone){
@@ -97,12 +100,18 @@ public class Identity {
     }
     @PostMapping("/auth/signup")
     Settings signup(@Valid @RequestBody Credentials c,HttpServletRequest req,HttpServletResponse res){
+        if(!signupEnabled)throw new ResponseStatusException(SERVICE_UNAVAILABLE,
+            "Account creation is paused while child privacy and safety safeguards are finalized.");
+        if(!Boolean.TRUE.equals(c.acceptedTerms()))throw new ResponseStatusException(BAD_REQUEST,
+            "Accept the Terms of Use and acknowledge the Privacy Notice to create an account.");
         throttle(c.email,req);valid(c.password);
         if(c.name==null||c.name.isBlank()||c.zone==null)throw new ResponseStatusException(BAD_REQUEST);
         validateZone(c.zone);
         var a=new Account();
         a.id=UUID.randomUUID();a.name=c.name.strip();a.email=normalize(c.email);
         a.passwordHash=passwords.encode(c.password);
+        a.termsAcceptedAt=clock.instant();a.termsVersion=termsVersion;
+        a.privacyNoticeVersion=privacyNoticeVersion;
         if(accounts.findByEmail(a.email).isPresent())throw denied();
         a.settings=json.writeValueAsString(new Settings(a.name,a.email,c.zone,"System","Piano",10,100,80,true,false,
             "","","","Grand Piano",false,false));

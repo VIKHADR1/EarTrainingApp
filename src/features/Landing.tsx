@@ -67,6 +67,7 @@ type Props = {
   playing: boolean;
   go: (page: string) => void;
   start: () => void;
+  registrationEnabled: boolean;
   error: string;
 };
 export default function Landing({
@@ -78,19 +79,28 @@ export default function Landing({
   playing,
   go,
   start,
+  registrationEnabled,
   error,
 }: Props) {
   const [menu, setMenu] = useState(false),
     [example, choose] = useState(0),
-    [sound, setSound] = useState("");
+    [sound, setSound] = useState(""),
+    [cookieNoticeDismissed, setCookieNoticeDismissed] = useState(false);
   const art = useRef<HTMLDivElement>(null);
   const route = () =>
-    ["tracks", "guide", "faq", "privacy"].includes(location.hash.slice(1))
+    ["tracks", "guide", "faq", "privacy", "terms", "cookies", "accessibility"].includes(
+      location.hash.slice(1),
+    )
       ? location.hash.slice(1)
       : "home";
   const [page, setPage] = useState(route);
   const home = page === "home";
   const routes = ["home", "tracks", "guide", "faq"];
+  const action = () => {
+    if (!signed && !registrationEnabled) go("preview:intervals");
+    else start();
+  };
+  const actionLabel = signed ? "Overview" : registrationEnabled ? "Get started" : "Try an exercise";
   useEffect(() => {
     function change() {
       setPage(route());
@@ -164,11 +174,11 @@ export default function Landing({
                 Sign In
               </button>
             )}
-            <button className={primary} onClick={start}>
-              {signed ? "Overview" : "Get started"}
+            <button className={primary} onClick={action}>
+              {actionLabel}
             </button>
             <button
-              aria-label="Menu"
+              aria-label={menu ? "Close navigation menu" : "Open navigation menu"}
               className="mobile-menu"
               aria-expanded={menu}
               onClick={() => setMenu(!menu)}
@@ -178,7 +188,7 @@ export default function Landing({
           </div>
         </div>
       </header>
-      <main key={page} className="page-enter">
+      <main id="main-content" key={page} className="page-enter">
         {home && (
           <section className="hero">
             <div className="wide hero-inner">
@@ -193,14 +203,21 @@ export default function Landing({
                   music lessons.
                 </p>
                 <div className="actions">
-                  <button className={primary} onClick={start}>
-                    Start Training <Icon name="arrow" size={18} />
+                  <button className={primary} onClick={action}>
+                    {registrationEnabled || signed ? "Start Training" : "Try an exercise"}{" "}
+                    <Icon name="arrow" size={18} />
                   </button>
                   <button className={secondary} onClick={() => go("preview:intervals")}>
                     <Icon name="play" size={17} />
                     Try an exercise
                   </button>
                 </div>
+                {!signed && !registrationEnabled && (
+                  <p className="mt-4 max-w-md text-sm text-muted">
+                    New accounts are paused while child privacy and safety safeguards are finalized.
+                    You can try a lesson without an account.
+                  </p>
+                )}
                 <div className="quick">
                   <Icon name="head" size={17} />
                   No instrument needed
@@ -435,24 +452,212 @@ export default function Landing({
           </section>
         )}
         {page === "privacy" && (
-          <section className="wide zone faq">
-            <h1>Your practice data</h1>
+          <section className="legal-page wide zone">
+            <p className="legal-draft">
+              Draft for review · Version 2026-12-20-draft · Not ready for public launch
+            </p>
+            <h1>Privacy Notice</h1>
             <p>
-              Aural stores your name, email, optional profile photo, username, bio, preferences, and
-              practice results with your account. Your answers, listening times, hints, and replays
-              help personalize future lessons.
+              This draft describes the current Aural app. It is not legal advice. Before launch, the
+              operator must confirm its legal identity, service regions, child safeguards,
+              providers, retention rules, and applicable laws.
+            </p>
+            <h2>Who operates Aural</h2>
+            <p>
+              Aural is the product name, not a confirmed legal entity. The app is operated from
+              Chiang Mai, Thailand. Legal operator name and complete postal address:{" "}
+              <strong>[to be provided]</strong>. Privacy contact:{" "}
+              <a href="mailto:saisithuphyo123@gmail.com">saisithuphyo123@gmail.com</a>.
+            </p>
+            <h2>What the app processes</h2>
+            <ul>
+              <li>
+                Account essentials: display name, email address, and a password stored as a one-way
+                hash. The email is used to sign in and, if configured, deliver password recovery.
+              </li>
+              <li>
+                Practice and service settings: time zone, instrument and display preferences, goals,
+                lesson sessions, selected answers, correctness, hints, replays, and response timing.
+                These power account access, progress history, and personalized practice.
+              </li>
+              <li>
+                Optional profile information: username, short bio, and a profile image you choose to
+                upload. These are not required for lessons; leave them blank if you do not need
+                them.
+              </li>
+              <li>
+                Security and service data: session identifiers, password-reset token digests and
+                expiry, and short-lived in-memory request-rate limits. Network infrastructure may
+                process connection details to deliver and protect the service.
+              </li>
+            </ul>
+            <p>
+              Aural does not request microphone access or upload recordings. The unauthenticated
+              exercise preview is kept separate from account progress. Do not enter sensitive
+              personal information in profile fields.
+            </p>
+            <h2>Purpose, providers, and analytics</h2>
+            <p>
+              The app uses the information above to provide sign-in, lessons, saved progress,
+              account settings, security, and recovery where email delivery is configured. This
+              build has no analytics or advertising tracker and no third-party embedded media. The
+              operator’s host, database, and any configured email provider may process data to run
+              the service; their names, locations, and contracts must be confirmed for each
+              deployment before launch.
+            </p>
+            <h2>Storage, retention, and requests</h2>
+            <p>
+              Account and practice records remain in the deployment database. The current app has no
+              self-service account deletion or automated retention schedule. Contact the privacy
+              address to request access, correction, or deletion; requests and timelines depend on
+              applicable law and identity verification. The operator must define and implement a
+              retention and deletion process before public launch.
+            </p>
+            <h2>Children and legal regions</h2>
+            <p>
+              Aural is intended to include children, but this build does not define an age range or
+              provide parent/guardian authorization. New account creation is disabled until those
+              safeguards are finalized. Do not enable child registrations before the age policy,
+              guardian process, and required notices are reviewed by qualified counsel.
             </p>
             <p>
-              A session cookie keeps you signed in. Your browser remembers your playback instrument
-              and theme. Preview answers stay separate from your progress. No microphone or audio
-              upload is required.
+              The operator is based in Thailand; the countries where the service will be offered are
+              undecided. Thailand’s Personal Data Protection Act and the privacy, child-safety,
+              consumer, and cross-border transfer rules of each service region require review. This
+              draft does not determine which laws apply or claim compliance.
+            </p>
+            <h2>Security and changes</h2>
+            <p>
+              The app uses hashed passwords and an HttpOnly, SameSite session cookie. Security
+              measures reduce risk but cannot guarantee absolute security. This notice must be
+              updated when the service, providers, or applicable requirements change.
+            </p>
+          </section>
+        )}
+        {page === "terms" && (
+          <section className="legal-page wide zone">
+            <p className="legal-draft">
+              Draft for review · Version 2026-12-20-draft · Not ready for public launch
+            </p>
+            <h1>Terms of Use</h1>
+            <p>
+              These draft terms need review and completion before account registration or public
+              launch. They are not legal advice. Confirm the operator’s legal name, contact and
+              address, service regions, children’s rules, governing law, and consumer disclosures.
+            </p>
+            <h2>About the service</h2>
+            <p>
+              Aural provides browser-based ear-training exercises, locally served instrument sounds,
+              and saved practice progress. It is a practice tool, not a formal credential,
+              professional assessment, or guarantee of musical results.
+            </p>
+            <h2>Accounts and children</h2>
+            <p>
+              Keep sign-in details secure and provide accurate account information. The intended
+              audience may include children, but no age range or parent/guardian authorization
+              process is defined. Registration is disabled until these safeguards are reviewed. Do
+              not enable registration for children until suitable rules and processes are in place.
+            </p>
+            <h2>Acceptable use and submitted content</h2>
+            <p>
+              Use the service lawfully and do not interfere with its security or availability. You
+              are responsible for material you add to your profile. Upload only images you created
+              or have permission to use, and do not include another person’s personal information
+              without authorization.
+            </p>
+            <h2>Ownership and copyright</h2>
+            <p>
+              Aural’s software, branding, lesson presentation, and artwork may be protected by
+              intellectual-property laws. The generated practice audio is documented as CC0 in the
+              project’s licenses. Before public release, the operator must verify rights and
+              attribution for the listener illustration, fonts, icons, and all other assets. Nothing
+              here grants rights beyond applicable law and any separately stated license.
+            </p>
+            <h2>Availability and liability</h2>
+            <p>
+              The service may change or be unavailable. Any warranty, liability, suspension, and
+              dispute terms must be tailored to the operator and applicable consumer-protection
+              laws; no jurisdiction-specific limitation is asserted in this draft.
+            </p>
+            <h2>Operator and governing law</h2>
+            <p>
+              Operator:{" "}
+              <strong>[legal entity/name and complete postal address to be provided]</strong>,
+              Chiang Mai, Thailand. Contact:{" "}
+              <a href="mailto:saisithuphyo123@gmail.com">saisithuphyo123@gmail.com</a>. Governing
+              law and dispute venue:{" "}
+              <strong>[complete after legal review of service regions]</strong>.
+            </p>
+          </section>
+        )}
+        {page === "cookies" && (
+          <section className="legal-page wide zone">
+            <p className="legal-draft">
+              Draft for review · Version 2026-12-20-draft · Essential storage only
+            </p>
+            <h1>Cookie Policy</h1>
+            <p>
+              Aural currently uses only storage needed for the service. It does not use advertising
+              or analytics cookies, and it does not embed third-party media.
+            </p>
+            <h2>Strictly necessary session cookie</h2>
+            <p>
+              The API sets an <code>AURAL_SESSION</code> cookie to keep an account signed in. It is
+              HttpOnly and SameSite=Lax; production deployments should use HTTPS so it is Secure.
+              The server session expires after 12 hours. Signing out invalidates the session.
+            </p>
+            <h2>Browser storage</h2>
+            <p>
+              The browser stores a theme preference in local storage. This is not a cookie and is
+              not used for analytics or advertising. No optional cookie categories are active, so
+              there is no tracking preference to opt into. The notice can be dismissed for the
+              current page visit; that action does not authorize analytics or third-party tracking.
+            </p>
+            <h2>Changes</h2>
+            <p>
+              If optional analytics, advertising, or external embeds are added later, this policy
+              and the consent controls must be reviewed and updated before they are enabled.
+            </p>
+          </section>
+        )}
+        {page === "accessibility" && (
+          <section className="legal-page wide zone">
+            <p className="legal-draft">Accessibility statement · Ongoing work</p>
+            <h1>Accessibility</h1>
+            <p>
+              Aural aims to support keyboard use, visible focus, reduced-motion preferences,
+              responsive layouts, and screen-reader labels. This is an ongoing goal, not a claim of
+              conformance or certification to WCAG.
+            </p>
+            <h2>Using the app</h2>
+            <ul>
+              <li>
+                Use Tab and Shift+Tab to move between controls and Enter or Space to activate.
+              </li>
+              <li>Lesson answers support number keys 1–9, Backspace, Space, and Enter.</li>
+              <li>
+                Decorative images are hidden from assistive technology; meaningful images have text
+                alternatives.
+              </li>
+              <li>Forms use visible labels, required-field validation, and clear action names.</li>
+              <li>Reduced-motion settings and the operating-system preference reduce animation.</li>
+            </ul>
+            <h2>Report an accessibility issue</h2>
+            <p>
+              Email <a href="mailto:saisithuphyo123@gmail.com">saisithuphyo123@gmail.com</a> with
+              the page, device/browser, assistive technology if relevant, and what you were trying
+              to do. Please avoid sending sensitive account information.
             </p>
           </section>
         )}
         <section className="endcap">
           <h2>Ready to start listening?</h2>
-          <button className={primary} onClick={start}>
-            {signed ? "Back to overview" : "Start Training"}
+          <button className={primary} onClick={action}>
+            {signed
+              ? "Back to overview"
+              : registrationEnabled
+                ? "Start Training"
+                : "Try an exercise"}
           </button>
         </section>
       </main>
@@ -470,9 +675,23 @@ export default function Landing({
         />
         {link("guide", "How it works")}
         {link("faq", "FAQ")}
-        {link("privacy", "Privacy")}
+        {link("privacy", "Privacy Notice")}
+        {link("terms", "Terms of Use")}
+        {link("cookies", "Cookie Policy")}
+        {link("accessibility", "Accessibility")}
         <small>© {new Date().getFullYear()} Aural</small>
       </footer>
+      {!cookieNoticeDismissed && (
+        <aside className="cookie-notice" role="region" aria-label="Cookie notice">
+          <p>
+            Aural uses an essential sign-in cookie only. No analytics, advertising, or third-party
+            embeds are active. Read the {link("cookies", "Cookie Policy")}.
+          </p>
+          <button className={secondary} onClick={() => setCookieNoticeDismissed(true)}>
+            Dismiss cookie notice
+          </button>
+        </aside>
+      )}
     </div>
   );
 }

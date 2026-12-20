@@ -50,7 +50,7 @@ try {
         "--server.port=18080",
         "--server.address=127.0.0.1",
       ],
-      { DATABASE_URL: env.TEST_DATABASE_URL, COOKIE_SECURE: "false" },
+      { DATABASE_URL: env.TEST_DATABASE_URL, COOKIE_SECURE: "false", AURAL_SIGNUP_ENABLED: "true" },
     );
     start(
       process.execPath,
@@ -64,6 +64,7 @@ try {
       HTTPS_BIND: "127.0.0.1:18444",
       SITE: ":80",
       COOKIE_SECURE: "false",
+      AURAL_SIGNUP_ENABLED: "true",
     });
     run("docker", [...compose, "up", "--build", "-d"]);
   }

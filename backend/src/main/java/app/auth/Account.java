@@ -15,4 +15,7 @@ public class Account {
     public String settings;
     public String resetHash;
     public Instant resetUntil;
+    public Instant termsAcceptedAt;
+    public String termsVersion;
+    public String privacyNoticeVersion;
 }

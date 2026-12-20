@@ -99,6 +99,8 @@ export default function Profile({
             JPG, PNG or WebP · Up to 8 MB
             <br />
             Cropped to the center when uploaded.
+            <br />
+            Upload only an image you own or have permission to use.
           </small>
           {error && <p role="alert">{error}</p>}
         </section>

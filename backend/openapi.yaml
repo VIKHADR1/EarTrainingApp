@@ -28,11 +28,12 @@ components:
     Bootstrap:
       type: object
       additionalProperties: false
-      required: [csrf, settings, catalog]
+      required: [csrf, settings, catalog, registrationEnabled]
       properties:
         csrf: { type: string }
         settings: { anyOf: [{ $ref: '#/components/schemas/Settings' }, { type: 'null' }] }
         catalog: { type: array, items: { type: string } }
+        registrationEnabled: { type: boolean }
     Credentials:
       type: object
       additionalProperties: false
@@ -42,6 +43,7 @@ components:
         email: { type: string }
         password: { type: string }
         zone: { type: string }
+        acceptedTerms: { type: boolean }
     EmailOnly:
       type: object
       additionalProperties: false

@@ -18,6 +18,7 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://database:5432/aural
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      AURAL_SIGNUP_ENABLED: ${AURAL_SIGNUP_ENABLED:-false}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8443}
       MAIL_FROM: ${MAIL_FROM:-}

@@ -13,7 +13,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"server.servlet.session.cookie.secure=false","logging.structured.format.console="})
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"server.servlet.session.cookie.secure=false","logging.structured.format.console=","aural.signup.enabled=true"})
 class ApiTest {
     static PostgreSQLContainer pg;
     @DynamicPropertySource static void database(DynamicPropertyRegistry props){
@@ -54,7 +54,7 @@ class ApiTest {
         JsonNode register()throws Exception{
             get("bootstrap");
             String cookie=cookies.getCookieStore().getCookies().getFirst().getValue();
-            post("auth/signup",Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test","password",UUID.randomUUID().toString()));
+            post("auth/signup",Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test","password",UUID.randomUUID().toString(),"acceptedTerms",true));
             assertNotEquals(cookie,cookies.getCookieStore().getCookies().getFirst().getValue());
             return get("bootstrap").get("catalog");
         }
@@ -73,6 +73,23 @@ class ApiTest {
         a.send("settings",first.put("avatar","").put("username","__"),400,null);
         a.send("settings",first.put("username",""),200,null);
         b.send("settings",other,200,null);
+    }
+    @Test void registrationRequiresAndRecordsLegalAcknowledgement()throws Exception{
+        var browser=new Browser();
+        var bootstrap=browser.get("bootstrap");
+        assertTrue(bootstrap.get("registrationEnabled").asBoolean());
+        var body=Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test",
+            "password",UUID.randomUUID().toString(),"acceptedTerms",false);
+        browser.send("auth/signup",body,400,null);
+        var accepted=new HashMap<>(body);
+        accepted.put("acceptedTerms",true);
+        browser.post("auth/signup",accepted);
+        var saved=browser.get("bootstrap").get("settings");
+        var consent=db.queryForMap("select terms_accepted_at,terms_version,privacy_notice_version from users where email=?",
+            saved.get("email").asString());
+        assertNotNull(consent.get("terms_accepted_at"));
+        assertEquals("2026-12-20-draft",consent.get("terms_version"));
+        assertEquals("2026-12-20-draft",consent.get("privacy_notice_version"));
     }
     @Test void fullLesson()throws Exception{
         var a=new Browser();var b=new Browser();
@@ -136,7 +153,7 @@ class ApiTest {
         String mail=UUID.randomUUID()+"@example.test",password=UUID.randomUUID().toString();
         var a=new Browser();var b=new Browser();
         a.get("bootstrap");
-        a.post("auth/signup",Map.of("name","Account","email",mail,"password",password,"zone","UTC"));
+        a.post("auth/signup",Map.of("name","Account","email",mail,"password",password,"zone","UTC","acceptedTerms",true));
         a.get("bootstrap");
         b.get("bootstrap");
         b.send("auth/signin",Map.of("email",mail,"password",UUID.randomUUID()),401,null);

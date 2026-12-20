@@ -1149,12 +1149,14 @@ export interface components {
             csrf: string;
             settings: components["schemas"]["Settings"] | null;
             catalog: string[];
+            registrationEnabled: boolean;
         };
         Credentials: {
             name?: string;
             email: string;
             password: string;
             zone?: string;
+            acceptedTerms?: boolean;
         };
         EmailOnly: {
             email: string;
