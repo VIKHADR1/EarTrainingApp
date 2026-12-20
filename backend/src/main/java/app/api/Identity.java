@@ -48,10 +48,15 @@ public class Identity {
         this.limits=limits;this.mail=mail;this.clock=clock;
         dummy=passwords.encode(UUID.randomUUID().toString());
     }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record Settings(@NotBlank @Size(max=80) String name,@NotBlank @Email @Size(max=254) String email,
         @NotBlank @Size(max=64) String zone,@NotNull @Pattern(regexp="Light|Dark|System") String mode,
         @NotNull @Pattern(regexp="Piano|Guitar|Voice|Strings|Wind / Brass|Other") String practiceInstrument,
-        @Min(5) @Max(20) int goal,@Min(70) @Max(130) int tempo,@Min(10) @Max(100) int volume,boolean motion,boolean onboarded) {}
+        @Min(5) @Max(20) int goal,@Min(70) @Max(130) int tempo,@Min(10) @Max(100) int volume,boolean motion,boolean onboarded,
+        @Pattern(regexp="|[a-zA-Z0-9_]{3,24}") String username, @Size(max=160) String bio,
+        @Size(max=22000) String avatar,
+        @Pattern(regexp="Grand Piano|Electric Piano|Acoustic Guitar|Nylon Guitar|Clean Electric Guitar") String playback,
+        Boolean drums, Boolean pick) {}
     public record Credentials(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(min=8,max=72) String password,
                               @Size(max=80) String name,@Size(max=64) String zone) {}
     record EmailOnly(@Email @NotBlank @Size(max=254) String email) {}
@@ -99,7 +104,8 @@ public class Identity {
         a.id=UUID.randomUUID();a.name=c.name.strip();a.email=normalize(c.email);
         a.passwordHash=passwords.encode(c.password);
         if(accounts.findByEmail(a.email).isPresent())throw denied();
-        a.settings=json.writeValueAsString(new Settings(a.name,a.email,c.zone,"System","Piano",10,100,80,true,false));
+        a.settings=json.writeValueAsString(new Settings(a.name,a.email,c.zone,"System","Piano",10,100,80,true,false,
+            "","","","Grand Piano",false,false));
         accounts.saveAndFlush(a);
         return login(a,req,res);
     }
@@ -119,13 +125,30 @@ public class Identity {
     @PutMapping("/settings") @Transactional
     Settings save(Principal user,@RequestBody @Valid Settings s){
         validateZone(s.zone);
+        validateAvatar(s.avatar);
         if(s.goal%5!=0|| (s.tempo-70)%15!=0)throw new ResponseStatusException(BAD_REQUEST);
         var a=accounts.findLockedById(UUID.fromString(user.getName())).orElseThrow();
         if(!a.email.equals(s.email))throw new ResponseStatusException(BAD_REQUEST,"Your sign-in email cannot be changed here.");
         a.name=s.name.strip();
         a.settings=json.writeValueAsString(s);
+        try { accounts.flush(); }
+        catch(org.springframework.dao.DataIntegrityViolationException ex){
+            throw new ResponseStatusException(CONFLICT,"That username is taken. Try another one.");
+        }
         log.info("Practice settings changed");
         return s;
+    }
+    static void validateAvatar(String encoded){
+        if(encoded==null||encoded.isEmpty())return;
+        var reader=javax.imageio.ImageIO.getImageReadersByFormatName("JPEG").next();
+        try(var input=new javax.imageio.stream.MemoryCacheImageInputStream(
+                new java.io.ByteArrayInputStream(Base64.getDecoder().decode(encoded)))){
+            reader.setInput(input);
+            if(reader.getWidth(0)!=160||reader.getHeight(0)!=160)throw new IllegalArgumentException();
+            reader.read(0);
+        }catch(java.io.IOException|IllegalArgumentException ex){
+            throw new ResponseStatusException(BAD_REQUEST,"Choose a valid profile photo.");
+        }finally{reader.dispose();}
     }
     static String digest(String token){
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8)));}

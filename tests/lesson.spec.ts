@@ -36,12 +36,12 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
   for (let i = 0; i < 3; i++) await button(page, "Continue").click();
   await button(page, "Start placement").click();
   // Commit a hinted answer to test each placement skill without changing stages.
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     await button(page, "Hint").click();
     await expect(button(page, "Hide hint")).toBeVisible();
     await answer(page);
     await expect(page.getByText("Not quite.")).toBeVisible();
-    await button(page, i === 4 ? "See results" : "Next question").click();
+    await button(page, i === 9 ? "See results" : "Next question").click();
   }
   await expect(page.getByRole("heading", { name: "Placement results" })).toBeVisible();
   await button(page, "Finish").click();
@@ -63,12 +63,19 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
     await answer(page);
     await button(page, "Exit").click();
   }
+  await button(page, "Overview").click();
+  await expect(page.getByRole("heading", { name: "Recent tracks" })).toBeVisible();
+  await expect(page.locator(".recent h3")).toHaveText([
+    "Fine Pitch",
+    "Absolute Pitch",
+    "Progressions",
+  ]);
   await button(page, "Progress").click();
   await expect(page.getByText("Skill details")).toBeVisible();
   await fits(page);
   const progress = async () => await (await page.request.get("/api/v1/progress")).json();
   const before = await progress();
-  expect(before.history).toHaveLength(13);
+  expect(before.history).toHaveLength(18);
   await button(page, "Settings").click();
   const sampled = page.waitForResponse((r) => r.url().includes("/samples/") && r.ok());
   await page.getByLabel("Playback instrument").selectOption("Nylon Guitar");
@@ -76,9 +83,20 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
   await button(page, "Test playback").click();
   await expect(button(page, "Playing example")).toBeVisible();
   expect(await progress()).toEqual(before);
-  await page.getByLabel("Profile name").fill("New name");
+  await page.getByLabel("Drum accompaniment").check();
+  await button(page, "Dark mode").click();
   await button(page, "Save settings").click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
+  await page.locator("header [aria-label='View profile']").click();
+  await fits(page);
+  await page.getByLabel("Display name").fill("New name");
+  const handle = "music_" + randomUUID().slice(0, 8);
+  await page.getByLabel("Username").fill(handle);
+  await page.getByLabel("About me").fill("Playing guitar");
+  await page.getByLabel("Choose photo").setInputFiles("public/listener.png");
+  await expect(button(page, "Remove photo")).toBeVisible();
+  await button(page, "Save profile").click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
   await button(page, "Sign out").click();
   await button(page, "Sign In").click();
   await page.getByLabel("Email").fill(email);
@@ -87,10 +105,39 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
   await expect(button(page, "Continue Training")).toBeVisible();
   await page.reload();
   await button(page, "Settings").click();
-  await expect(page.getByLabel("Profile name")).toHaveValue("New name");
+  await expect(page.getByLabel("Drum accompaniment")).toBeChecked();
+  await expect(page.getByLabel("Playback instrument")).toHaveValue("Nylon Guitar");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await button(page, "Edit profile & password").click();
+  await expect(page.getByLabel("Display name")).toHaveValue("New name");
+  await expect(page.getByLabel("Username")).toHaveValue(handle);
+  await expect(page.locator("header .portrait img")).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("profile.png"),
+    animations: "disabled",
+    fullPage: true,
+  });
+  await button(page, "Remove photo").click();
+  await button(page, "Save profile").click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+  await expect(page.locator("header .portrait img")).toHaveCount(0);
+  await button(page, "Progress").click();
+  await button(page, "7 days").click();
+  await expect(page.locator(".track-plot li")).toHaveCount(7);
+  await expect(button(page, "Fix My Weaknesses")).toHaveCount(0);
+  await page.screenshot({
+    path: testInfo.outputPath("progress.png"),
+    animations: "disabled",
+    fullPage: true,
+  });
   await button(page, "Overview").click();
   await fits(page);
-  await page.screenshot({ path: testInfo.outputPath("overview.png") });
+  await expect(page.locator(".goal-dial")).toHaveCSS("box-shadow", "none");
+  await page.screenshot({
+    path: testInfo.outputPath("overview.png"),
+    animations: "disabled",
+    fullPage: true,
+  });
   expect(errors).toEqual([]);
 });
 test("public preview stays separate", async ({ page }) => {

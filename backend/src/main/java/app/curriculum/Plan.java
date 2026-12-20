@@ -24,9 +24,10 @@ public class Plan {
 
     public void build(Kind mode,String track,Map<String,State> states,LocalDate day,Rules rules,RandomGenerator rng){
         kind=mode;
+        cents=Math.max(6,100-9*(levels.getOrDefault("fine",1)-1));
         if(mode==Kind.benchmark){
-            levels.put("absolute",5);
-            for(String note:Lesson.options("absolute",5))items.add(new Item("absolute",note));
+            levels.put("absolute",10);
+            for(String note:Lesson.options("absolute",10))items.add(new Item("absolute",note));
             Collections.shuffle(items,rng);
         }else if(mode==Kind.placement){
             for(String t:RELATIVE){
@@ -34,17 +35,17 @@ public class Plan {
                 block(List.of(t),2,states,day,rules,rng);
             }
         }else if(mode==Kind.daily){
-            block(List.of("absolute"),30,states,day,rules,rng);
-            block(RELATIVE.subList(0,3),10,states,day,rules,rng);
-            block(RELATIVE.subList(3,5),20,states,day,rules,rng);
+            block(List.of("absolute"),2,states,day,rules,rng);
+            block(RELATIVE.subList(0,3),5,states,day,rules,rng);
+            block(RELATIVE.subList(3,5),5,states,day,rules,rng);
         }else if(mode==Kind.repair){
             // Keep absolute pitch isolated from tonal references, even during targeted repair.
             var weakest=states.entrySet().stream().filter(e->TRACKS.contains(e.getKey().split(":")[0]))
                 .max(Comparator.comparingDouble(e->e.getValue().metrics(day,rules).priority()))
                 .map(e->e.getKey().split(":")[0]).orElse("notes");
-            block(List.of(weakest),20,states,day,rules,rng);
+            block(List.of(weakest),10,states,day,rules,rng);
         }else{
-            block(List.of(track),mode==Kind.preview?3:track.equals("absolute")||track.equals("fine")?30:10,states,day,rules,rng);
+            block(List.of(track),mode==Kind.preview?3:10,states,day,rules,rng);
         }
     }
     private void block(List<String> tracks,int n,Map<String,State> states,LocalDate day,Rules r,RandomGenerator rng){
@@ -53,10 +54,15 @@ public class Plan {
         var selected=Adaptive.block(pool,states,n,day,r,rng);
         // Reserve a place for each skill when a learner has only tried one of them.
         if(tracks.size()>1){
-            int index=0;
             for(String t:tracks)if(selected.stream().noneMatch(item->item.track().equals(t))){
                 var choices=options(t,levels.getOrDefault(t,1));
-                selected.set(index++,new Item(t,choices.get(rng.nextInt(choices.size()))));
+                var seen=new HashSet<String>();
+                for(int i=0;i<selected.size();i++){
+                    if(!seen.add(selected.get(i).track())){
+                        selected.set(i,new Item(t,choices.get(rng.nextInt(choices.size()))));
+                        break;
+                    }
+                }
             }
         }
         items.addAll(selected);
@@ -69,19 +75,15 @@ public class Plan {
         String track=p.track();
         int next=index+1;
         if(kind==Kind.placement){
-            placementHits=correct?placementHits+1:0;
-            if(!correct){
-                levels.put(track,Math.max(1,p.level()-1));
-                if(next<items.size()&&items.get(next).track().equals(track))items.remove(next);
-            }else if(placementHits>=2){
-                placementHits=0;
-                if(p.level()<rules.levels().get(track)){
-                    int level=p.level()+1;
-                    levels.put(track,level);
-                    var options=options(track,level);
-                    for(int i=0;i<2;i++)items.add(next+i,new Item(track,options.get(i)));
+            // Two questions per skill. The second probes a harder example after a hit.
+            if(index%2==0){
+                placementHits=correct?1:0;
+                if(correct){
+                    levels.put(track,2);
+                    var pool=options(track,2);
+                    items.set(next,new Item(track,pool.stream().filter(x->!x.equals(p.target())).findFirst().orElseThrow()));
                 }
-            }
+            }else levels.put(track,1+placementHits+(correct?1:0));
         }else if(kind!=Kind.preview&&kind!=Kind.benchmark){
             var last=performance.computeIfAbsent(track,k->new ArrayList<>());
             last.add(correct);
@@ -99,24 +101,23 @@ public class Plan {
                     direction=change;
                     cents=Math.clamp(cents+change*(cents<=20?2:10),2,100);
                 }
-                if(reversals>=8&&kind==Kind.regular)items.subList(next,items.size()).clear();
             }else if(track.equals("absolute") && (kind==Kind.regular||kind==Kind.daily)){
                 if(pitchEnd!=0 && clock.millis()>=pitchEnd)
                     while(next<items.size()&&items.get(next).track().equals(track))items.remove(next);
             }else if(!p.contrast()&&state!=null){
                 Item item=items.get(index);
-                if(state.attempts>=rules.repairMinimum()&&state.metrics(date,rules).confusion()>=rules.repair()&&repaired.add(item.code())){
+                if(kind!=Kind.daily&&state.attempts>=rules.repairMinimum()&&state.metrics(date,rules).confusion()>=rules.repair()&&repaired.add(item.code())){
                     var options=options(track,p.level());
                     String other=state.confusion();
                     if(!options.contains(other)||other.equals(item.target()))other=options.get((options.indexOf(item.target())+1)%options.size());
-                    for(int i=0;i<rules.contrasts();i++){
-                        items.add(next+i,i%2==0?new Item(track,other):item);
+                    for(int i=0;i<rules.contrasts()&&next+i<items.size();i++){
+                        items.set(next+i,i%2==0?new Item(track,other):item);
                         contrasts.add(next+i);
                     }
                 }
                 if(!correct){
                     int retry=index+rules.lag();
-                    if(retry<items.size()&&!contrasts.contains(retry)&&!items.get(retry-1).equals(item)
+                    if(retry<items.size()&&(kind!=Kind.daily||items.get(retry).track().equals(track))&&!contrasts.contains(retry)&&!items.get(retry-1).equals(item)
                         &&(retry+1>=items.size()||!items.get(retry+1).equals(item)))items.set(retry,item);
                 }
             }

@@ -1,9 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap');
+@import './font.css';
 @import 'tailwindcss';
+@import './studio.css';
+@source not '../.taste-skill';
+@source not '../.agents';
 
 @theme inline {
-  --font-sans: 'Geist', sans-serif;
-  --font-mono: 'Geist Mono', monospace;
+  --font-sans: 'Public Sans', sans-serif;
+  --font-mono: 'Public Sans', sans-serif;
   --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
@@ -29,30 +32,12 @@
 
 @layer base {
   :root {
-    color-scheme: light;
-    --paper: #f9f7f7;
-    --panel: #dbe2ef;
-    --ink: #112d4e;
-    --muted: color-mix(in srgb, #112d4e 78%, #f9f7f7);
-    --line: color-mix(in srgb, #112d4e 20%, #dbe2ef);
-    --wash: color-mix(in srgb, #dbe2ef 68%, #f9f7f7);
-    --accent: color-mix(in srgb, #3f72af 82%, #112d4e);
-    --brand: #3f72af;
-    --stage: #112d4e;
-    --stage-glow: #3f72af;
+    color-scheme:light; --paper:#f7f8ff; --panel:#fff; --ink:#161941; --muted:#606587; --line:#e5e5f4;
+    --wash:#eeecff; --accent:#5946de; --brand:#6251eb; --stage:#342e83; --stage-glow:#8977ff;
   }
   :root[data-theme='dark'] {
-    color-scheme: dark;
-    --paper: #24272d;
-    --panel: #2b2f36;
-    --ink: #e9edf3;
-    --muted: #bdc6d3;
-    --line: #464e5b;
-    --wash: #2d323a;
-    --accent: color-mix(in srgb, #dbe2ef 84%, #3f72af);
-    --brand: color-mix(in srgb, #3f72af 78%, #555e6d);
-    --stage: #2d333d;
-    --stage-glow: color-mix(in srgb, #3f72af 12%, #2d333d);
+    color-scheme:dark; --paper:#0b121c; --panel:#121e2d; --ink:#e1ecf7; --muted:#9eb3c8;
+    --line:#26374a; --wash:#1c344c; --accent:#89caff; --brand:#2d6eb2; --stage:#102e4a; --stage-glow:#266599;
   }
   html {
     -webkit-font-smoothing: antialiased;

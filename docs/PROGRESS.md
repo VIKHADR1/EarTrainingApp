@@ -18,10 +18,10 @@
 
 The local PostgreSQL path of scripts/verify.mjs successfully ran contract generation, lint, strict TypeScript, Vitest, production build, Maven and Playwright together. After adding coverage for mastery and every placement stage, the expanded run passed 11 Java tests and 5 Vitest tests. Its browser process was interrupted by a local session restart. All 4 browser checks then passed on the final production build against the restarted API, using Chrome at 390 × 844 and 1440 × 900. The prepared Windows launcher and proxied health endpoint were checked.
 
-The browser test answers one question per track, completes placement with hints and finishes a public preview. The HTTP integration tests additionally complete an entire graded lesson, an ungraded 12-note benchmark and a 50-question perfect placement.
+The browser test answers one question per track, completes placement with hints and finishes a public preview. The HTTP integration tests additionally complete an entire graded lesson, an ungraded 12-note benchmark and a 10-question perfect placement.
 
 ## Open verification
 
-- [ ] Run the Docker images and the Testcontainers path with a working Docker engine.
+- [x] Verified Docker Compose and Testcontainers with an isolated database. The profile update passed 13 Java tests, 5 frontend tests and 4 Chrome browser tests covering desktop and mobile layouts.
 - [ ] Check delivery with a configured SMTP provider and verify HTTPS on a public host.
 - [ ] Complete physical listening and iOS Safari checks from LISTENING_CHECKLIST.md.

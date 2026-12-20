@@ -11,7 +11,9 @@ export default function TrackRows({
   start,
   levels,
   skills,
+  gates,
 }: {
+  gates?: Progress["gates"];
   skills?: Progress["skills"];
   levels: Record<string, number>;
   items: typeof tracks;
@@ -19,20 +21,20 @@ export default function TrackRows({
   start: (id: string) => void;
 }) {
   return (
-    <div className="divide-y divide-line border-y border-line">
+    <div className="track-list">
       {items.map((t) => {
         const attempts = results.filter((r) => r.id === t.id),
           level = levels[t.id] || 1;
         const score = skills ? mastery(skills, t.id) : acc(attempts);
         return (
-          <div key={t.id} className="flex flex-wrap items-center gap-3 py-3 sm:gap-4">
-            <span className="grid w-8 shrink-0 place-items-center text-accent">
+          <div key={t.id} className={"track-row tone-" + t.id}>
+            <span className="tile-icon">
               <Icon name={t.icon} />
             </span>
             <h3 className="min-w-[110px] flex-1 font-semibold">{t.name}</h3>
             <div className="order-last w-full sm:order-none sm:w-36">
               <div className="mb-1.5 flex items-center justify-between gap-2 text-sm text-muted">
-                <span>Level {level}</span>
+                <span>Level {level} / 12</span>
                 <span>{score}%</span>
               </div>
               <Meter value={score} label={`${t.name} ${skills ? "mastery" : "accuracy"}`} />
@@ -44,6 +46,18 @@ export default function TrackRows({
             >
               {attempts.length ? "Continue" : "Start"} <Icon name="arrow" size={16} />
             </button>
+            {gates && (
+              <div className="gate-info">
+                {gates[t.id] ? (
+                  <>
+                    Next level · {gates[t.id].hits} correct in your last {gates[t.id].answers}{" "}
+                    answers{gates[t.id].days > 1 ? " across " + gates[t.id].days + " days" : ""}
+                  </>
+                ) : (
+                  "Final level reached"
+                )}
+              </div>
+            )}
           </div>
         );
       })}

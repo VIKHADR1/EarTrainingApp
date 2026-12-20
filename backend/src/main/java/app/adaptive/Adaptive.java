@@ -57,11 +57,31 @@ public final class Adaptive {
             return new Metrics(p,m,due,c,rank,m>=r.mastery()&&attempts>=r.masteryCount()&&days>=r.masteryDays());
         }
     }
+    public record Gate(int answers,int hits,int days) {
+        public boolean met(List<Day> history){
+            if(history.size()<answers)return false;
+            var tail=history.subList(history.size()-answers,history.size());
+            return tail.stream().filter(Day::correct).count()>=hits
+                && tail.stream().map(Day::date).distinct().count()>=days;
+        }
+    }
+    public static Gate gate(int level,Rules r){
+        return switch(level){
+            case 1 -> new Gate(10,6,1);
+            case 2 -> new Gate(10,7,1);
+            case 3 -> new Gate(10,8,1);
+            case 4 -> new Gate(15,12,1);
+            case 5 -> new Gate(20,16,2);
+            case 6 -> new Gate(20,17,2);
+            case 7 -> new Gate(25,21,2);
+            case 8 -> new Gate(30,25,2);
+            case 9 -> new Gate(30,26,3);
+            case 10 -> new Gate(35,30,3);
+            default -> new Gate(r.gateAnswers(),(int)Math.ceil(r.gateAnswers()*r.gateAccuracy()),r.gateDays());
+        };
+    }
     public static boolean promotes(List<Day> history, Rules r){
-        if(history.size()<r.gateAnswers())return false;
-        var tail=history.subList(history.size()-r.gateAnswers(),history.size());
-        return tail.stream().map(Day::date).distinct().count()>=r.gateDays()
-            && tail.stream().filter(Day::correct).count()>=tail.size()*r.gateAccuracy();
+        return gate(11,r).met(history);
     }
 
     public record Item(String track,String target) {

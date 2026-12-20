@@ -69,13 +69,13 @@ export default function Exercise({
     return () => window.removeEventListener("keydown", key);
   });
   return (
-    <main className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9">
+    <main key={q.questionId} className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <button className={subtle} onClick={back}>
           <Icon name="back" size={17} /> Exit
         </button>
         <span className="text-sm font-semibold text-muted">
-          Question {index + 1} of {total}
+          Level {q.level} · Question {index + 1} of {total}
         </span>
       </div>
       <Meter
@@ -116,7 +116,7 @@ export default function Exercise({
                   : "No replays left"}
             </p>
           )}
-          {id === "progressions" && q.level >= 3 && ready && (
+          {id === "progressions" && q.level >= 5 && ready && (
             <div className="mt-3 flex flex-wrap justify-center gap-1">
               <button disabled={replayDisabled} className={subtle} onClick={() => listen("bass")}>
                 Bass only

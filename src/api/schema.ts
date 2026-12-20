@@ -1137,6 +1137,13 @@ export interface components {
             volume: number;
             motion: boolean;
             onboarded: boolean;
+            username?: string;
+            bio?: string;
+            /** @description Base64 encoded 160x160 JPEG or empty */
+            avatar?: string;
+            playback?: string;
+            drums?: boolean;
+            pick?: boolean;
         };
         Bootstrap: {
             csrf: string;
@@ -1223,9 +1230,13 @@ export interface components {
                 [key: string]: number;
             };
             skills: components["schemas"]["Skill"][];
-            gateAnswers: number;
-            gateDays: number;
-            gateAccuracy: number;
+            gates: {
+                [key: string]: {
+                    answers: number;
+                    hits: number;
+                    days: number;
+                };
+            };
             today: string;
             recommended: string;
             daily: string | null;

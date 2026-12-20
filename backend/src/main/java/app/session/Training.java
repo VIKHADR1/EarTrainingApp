@@ -43,7 +43,7 @@ public class Training {
                          boolean hinted,String cue,List<String> names,List<List<Double>> comparison,boolean complete,int total) {}
     public record Skill(String code,int attempts,double mastery,boolean mastered,String confused,double priority) {}
     public record Progress(List<Result> history,List<Result> benchmarks,Map<String,Integer> levels,List<Skill> skills,
-        int gateAnswers,int gateDays,double gateAccuracy,LocalDate today,String recommended,UUID daily,int dailyPosition,int dailyTotal) {}
+        Map<String,Adaptive.Gate> gates,LocalDate today,String recommended,UUID daily,int dailyPosition,int dailyTotal) {}
     public record Entry(UUID id,int index,Plan plan) {}
     public record Current(UUID id,Problem problem,int plays,boolean hinted) {}
     private static ResponseStatusException missing(){return new ResponseStatusException(NOT_FOUND,"Practice session not found.");}
@@ -62,8 +62,8 @@ public class Training {
     private List<Result> history(UUID user,UUID session,boolean benchmark){
         return db.query("""
             select sub.response from submission sub join question q on sub.question_id=q.id
-            join session s on s.id=q.session_id where sub.user_id=? and (cast(? as uuid) is null or s.id=?)
-            and (s.kind='benchmark')=? order by s.started_at,q.sequence_no
+            join attempt a on a.question_id=q.id and a.slot=0 join session s on s.id=q.session_id where sub.user_id=? and (cast(? as uuid) is null or s.id=?)
+            and (s.kind='benchmark')=? order by a.created_at,q.sequence_no
             """,(rs,i)->json.readValue(rs.getString(1),Result.class),user,session,session,benchmark);
     }
     private Map<String,Integer> levels(UUID user,List<Result> results){
@@ -76,7 +76,7 @@ public class Training {
             var days=new ArrayList<Day>();
             for(Result result:results)if(result.id.equals(track)&&result.level==level){
                 days.add(new Day(result.day,result.passed));
-                if(level<rules.levels().get(track)&&Adaptive.promotes(days,rules)){level++;days.clear();}
+                if(level<rules.levels().get(track)&&Adaptive.gate(level,rules).met(days)){level++;days.clear();}
             }
             levels.put(track,level);
         }
@@ -97,7 +97,12 @@ public class Training {
         list.sort(Comparator.comparingDouble(Skill::priority).reversed());
         var daily=daily(user,day);
         String recommended=list.stream().map(s->s.code.split(":")[0]).filter(Lesson.RELATIVE::contains).findFirst().orElse("notes");
-        return new Progress(results,history(user,null,true),levels(user,results),list,rules.gateAnswers(),rules.gateDays(),rules.gateAccuracy(),day,
+        var current=levels(user,results);
+        var gates=new HashMap<String,Adaptive.Gate>();
+        current.forEach((track,level)->{
+            if(level<rules.levels().get(track))gates.put(track,Adaptive.gate(level,rules));
+        });
+        return new Progress(results,history(user,null,true),current,list,gates,day,
             recommended,daily.map(Entry::id).orElse(null),daily.map(Entry::index).orElse(0),daily.map(e->e.plan.items.size()).orElse(0));
     }
     public Session start(UUID user,Start start){
@@ -105,7 +110,7 @@ public class Training {
         if(start.kind==Kind.preview)throw new ResponseStatusException(BAD_REQUEST);
         if(start.kind==Kind.daily){
             var current=daily(user,day);
-            if(current.isPresent()){
+            if(current.isPresent()&&current.get().plan.items.size()<=12){
                 var e=current.get();
                 if(e.plan.finished)throw new ResponseStatusException(CONFLICT,"Daily practice complete. Choose a track to continue.");
                 return new Session(e.id,e.plan.items.size());
@@ -227,7 +232,7 @@ public class Training {
             String wrong=q.hinted?"Hint":timeout?"Timeout":value;
             var state=record(user,p,p.track()+":"+target,hit,wrong,answer.responseMs,day,states);
             if(i==0)first=state;
-            if(p.track().equals("progressions")&&p.level()>=3){
+            if(p.track().equals("progressions")&&p.level()>=5){
                 String mode=p.expected().contains("i")?"MIN":"MAJ";
                 record(user,p,"FUNC:"+mode+":"+expected,hit,wrong,answer.responseMs,day,states);
                 if(i>0)record(user,p,"TRANS:"+p.expected().get(i-1)+">"+expected,hit&&given.get(i-1).equals(p.expected().get(i-1)),

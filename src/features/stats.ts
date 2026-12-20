@@ -40,3 +40,13 @@ export function series(results: Result[], monthly: boolean, today: string) {
     };
   });
 }
+export function latestTracks(history: Result[]) {
+  return [
+    ...new Set(
+      history
+        .slice()
+        .reverse()
+        .map((row) => row.id),
+    ),
+  ].slice(0, 3);
+}

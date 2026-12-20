@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Result, type Question, type Kind, type Settings } from "./api/client";
-import { acc, avg, streak, mastery } from "./features/stats";
+import { acc, avg } from "./features/stats";
 import { instruments, sound, stop, unlock, preload } from "./audio/player";
 import type { FormEvent, ReactNode } from "react";
 
+import ProgressPage from "./features/ProgressPage";
+import Profile from "./features/Profile";
+import Dashboard from "./features/Dashboard";
 import Landing from "./features/Landing";
 import Icon from "./design-system/Icon";
 import Meter from "./design-system/Meter";
@@ -13,7 +16,7 @@ import Title from "./design-system/Title";
 import Shell from "./design-system/Shell";
 import Frame from "./design-system/Frame";
 import Wave from "./design-system/Wave";
-import Resonance from "./design-system/Resonance";
+
 import Exercise from "./features/Exercise";
 import TrackRows from "./features/TrackRows";
 import Mistakes from "./features/Mistakes";
@@ -57,11 +60,14 @@ export default function App() {
     onboarded: false,
   });
   const { name, email, mode, motion, zone, practiceInstrument, goal, volume, tempo } = profile;
-  const [instrument, setInstrument] = useState(
-    () => instruments.find((i) => i === localStorage.getItem("instrument")) || instruments[0],
-  );
-  const [drums, setDrums] = useState(false),
-    [pick, setPick] = useState(false);
+  const instrument = profile.playback ?? instruments[0];
+  const { drums = false, pick = false } = profile;
+  const savedSettings = useRef<Settings | null>(null);
+  function accept(saved: Settings) {
+    savedSettings.current = saved;
+    setProfile(saved);
+    localStorage.setItem("theme", saved.mode);
+  }
   const [systemDark, setSystemDark] = useState(false);
   const [notice, setNotice] = useState(""),
     [step, setStep] = useState(0),
@@ -90,20 +96,21 @@ export default function App() {
     benchmarks = data?.benchmarks || [],
     levels = data?.levels || {};
   const day = data?.today || new Date().toISOString().slice(0, 10);
-  const today = history.filter((r) => r.day === day);
+
   const absolute = history.filter((r) => r.id === "absolute");
   const nextId = data?.recommended || "notes";
-  const weak = tracks.find((t) => t.id === nextId && history.some((r) => r.id === nextId));
-  const minutes = Math.floor(today.reduce((n, r) => n + (r.practiceSeconds ?? r.seconds), 0) / 60);
-  const days = streak(history, day);
-  const streakText = days === 1 ? "1 day" : days + " days";
   const total = feedback?.total || q?.total || session.length;
-  const dailyDone = !!data?.daily && data.dailyPosition === data.dailyTotal;
+
   const signing = ["signin", "signup", "forgot", "reset"].includes(page);
-  const toggle = () => update({ mode: theme === "dark" ? "Light" : "Dark" });
+  const toggle = () => {
+    const mode = theme === "dark" ? "Light" : "Dark";
+    if (signed && page !== "settings" && profile.onboarded)
+      void run(async () => accept(await api.save({ ...profile, mode })));
+    else update({ mode });
+  };
   function update(fields: Partial<Settings>) {
     setProfile((p) => ({ ...p, ...fields }));
-    if (fields.mode) localStorage.setItem("theme", fields.mode);
+    if (fields.mode && !signed) localStorage.setItem("theme", fields.mode);
   }
   useEffect(() => {
     if (resetToken) window.history.replaceState(null, "", location.pathname);
@@ -122,7 +129,7 @@ export default function App() {
     booted.current = true;
     const saved = bootstrap.data.settings;
     if (saved) {
-      setProfile(saved);
+      accept(saved);
       if (!resetToken) setPage(saved.onboarded ? "dashboard" : "onboarding");
     }
   }, [bootstrap.data, resetToken]);
@@ -141,7 +148,6 @@ export default function App() {
       void preload(instrument).catch(() =>
         setAudioError("Could not load the instrument. Check your connection and try again."),
       );
-    localStorage.setItem("instrument", instrument);
   }, [instrument, page]);
   async function run(action: () => Promise<void>) {
     if (locked.current) return;
@@ -171,6 +177,8 @@ export default function App() {
     }
     if (p === "dashboard" && signed && !profile.onboarded && page !== "onboarding")
       p = "onboarding";
+    if (page === "settings" && p !== page && savedSettings.current)
+      setProfile(savedSettings.current);
     silence();
     setNotice("");
     setPage(p);
@@ -193,7 +201,8 @@ export default function App() {
       bass,
       beats: problem?.beats,
       drums: harmony && !bass && drums,
-      pick: harmony && !bass && (pick || problem?.level === 7),
+      pick:
+        harmony && !bass && (pick || (problem?.track === "progressions" && problem.level === 11)),
     })
       .then((duration) => {
         if (id !== generation.current) return;
@@ -223,7 +232,7 @@ export default function App() {
     void run(async () => {
       if (page === "onboarding") {
         const saved = await api.save({ ...profile, onboarded: true });
-        setProfile(saved);
+        accept(saved);
       }
       const first = await api.start(id, type);
       setSessionId(id);
@@ -364,7 +373,7 @@ export default function App() {
       });
       cache.setQueryData(["identity"], identity);
       const saved = identity.settings!;
-      setProfile(saved);
+      accept(saved);
       setStep(0);
       go(saved.onboarded ? "dashboard" : "onboarding");
     });
@@ -374,7 +383,18 @@ export default function App() {
       const identity = await api.logout();
       cache.setQueryData(["identity"], identity);
       cache.removeQueries({ queryKey: ["progress"] });
-      update({ name: "", email: "", onboarded: false });
+      savedSettings.current = null;
+      update({
+        name: "",
+        email: "",
+        onboarded: false,
+        avatar: "",
+        username: "",
+        bio: "",
+        playback: instruments[0],
+        drums: false,
+        pick: false,
+      });
       setSession([]);
       setQuestion(null);
       go("landing");
@@ -384,12 +404,30 @@ export default function App() {
     event.preventDefault();
     const form = event.currentTarget,
       fields = new FormData(form);
+    if (fields.get("password") !== fields.get("confirm")) {
+      setNotice("New passwords do not match.");
+      return;
+    }
     void run(async () => {
       await api.password(String(fields.get("current")), String(fields.get("password")));
       form.reset();
       setNotice("Password updated.");
     });
   }
+  useEffect(() => {
+    const ripple = (e: MouseEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest("button,a,summary") || !e.detail)
+        return;
+      const spot = document.createElement("span");
+      spot.className = "click-ink";
+      spot.style.left = e.clientX + "px";
+      spot.style.top = e.clientY + "px";
+      document.body.appendChild(spot);
+      window.setTimeout(() => spot.remove(), 550);
+    };
+    document.addEventListener("click", ripple);
+    return () => document.removeEventListener("click", ripple);
+  }, []);
   let view: ReactNode;
   if (page === "landing")
     view = (
@@ -398,7 +436,9 @@ export default function App() {
         go={go}
         theme={theme}
         toggle={toggle}
-        play={() => void play([[60]], true)}
+        play={(tones) => play(tones, true)}
+        stop={silence}
+        error={audioError}
         playing={playing}
         start={startFlow}
       />
@@ -528,7 +568,7 @@ export default function App() {
             title={titles[step]}
             description={
               step === 3
-                ? "A short listening test across five skills. Allow about 10 minutes."
+                ? "10 questions across five listening skills. We’ll use your answers to choose your starting levels."
                 : undefined
             }
           />
@@ -580,7 +620,7 @@ export default function App() {
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
-                    setProfile(await api.save({ ...profile, onboarded: true }));
+                    accept(await api.save({ ...profile, onboarded: true }));
                     go("dashboard");
                   })
                 }
@@ -688,96 +728,35 @@ export default function App() {
   else {
     let inner: ReactNode;
     if (page === "dashboard")
-      inner = (
-        <>
-          <Title title="Today’s practice" />
-          <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(215px,.47fr)] lg:gap-10">
-            <section className="relative isolate flex min-h-56 items-end overflow-hidden rounded-xl bg-stage p-5 text-stage-ink sm:p-8">
-              <div className="pointer-events-none absolute inset-y-0 -right-[16%] w-[96%] opacity-65 sm:-right-[11%] sm:w-[83%]">
-                <Resonance />
-              </div>
-              <div className="absolute inset-0 bg-linear-to-r from-stage via-stage/65 to-transparent" />
-              <div className="relative">
-                <h2 className="text-[clamp(2rem,5.4vw,4.1rem)] leading-[.98] font-medium tracking-[-.065em]">
-                  {dailyDone
-                    ? tracks.find((t) => t.id === nextId)?.name
-                    : data?.daily
-                      ? "Daily practice"
-                      : "Absolute Pitch"}
-                </h2>
-                <button
-                  className={`${primary} mt-5 focus-visible:outline-mist`}
-                  onClick={() => start(nextId, dailyDone ? "regular" : "daily")}
-                >
-                  <Icon name="play" size={16} /> Continue Training
-                </button>
-                {!dailyDone && (
-                  <p className="mt-3 text-sm text-mist">
-                    {data?.daily
-                      ? data.dailyPosition + " / " + data.dailyTotal + " complete"
-                      : "Daily plan · Pitch memory first, then relative pitch and harmony"}
-                  </p>
-                )}
-              </div>
-            </section>
-            <div className="divide-y divide-line border-y border-line">
-              {[
-                ["Streak", streakText, "fire"],
-                ["Daily practice", `${minutes} / ${goal} min`, "clock"],
-                ["Accuracy", `${acc(history)}%`, "chart"],
-              ].map(([label, value, icon]) => (
-                <div
-                  key={label}
-                  className="flex min-h-[72px] items-center justify-between gap-3 py-3"
-                >
-                  <span className="flex items-center gap-2 text-sm text-muted">
-                    <Icon name={icon} size={17} />
-                    {label}
-                  </span>
-                  <strong className="text-base font-semibold tabular-nums">{value}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
-          <section className="mt-10">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-2xl font-semibold tracking-tight">Learning tracks</h2>
-              <button className={`${subtle} text-accent`} onClick={() => go("tracks")}>
-                All tracks <Icon name="arrow" size={16} />
-              </button>
-            </div>
-            <TrackRows
-              levels={levels}
-              items={[tracks[0], tracks[2], tracks[5]]}
-              results={history}
-              start={start}
-            />
-          </section>
-          {weak && acc(history.filter((r) => r.id === weak.id)) < 100 && (
-            <p className="mt-5 text-sm text-muted">
-              Skill to revisit: <strong className="text-ink">{weak.name}</strong>
-            </p>
-          )}
-        </>
-      );
+      inner = <Dashboard data={data} name={name} goal={goal} start={start} go={go} />;
     else if (page === "tracks")
       inner = (
         <>
-          <Title title="Learning tracks" />
+          <div className="row-title flex-wrap">
+            <Title title="Learning tracks" />
+            <button className={primary} onClick={() => start(nextId, "repair")}>
+              Fix My Weaknesses <Icon name="arrow" size={17} />
+            </button>
+          </div>
           <h2 className="mt-8 mb-3 text-xl font-semibold">Relative Pitch</h2>
-          <TrackRows levels={levels} items={tracks.slice(0, 5)} results={history} start={start} />
+          <TrackRows
+            gates={data?.gates}
+            levels={levels}
+            items={tracks.slice(0, 5)}
+            results={history}
+            start={start}
+          />
           <h2 className="mt-7 mb-3 text-xl font-semibold">Independent practice</h2>
-          <TrackRows levels={levels} items={tracks.slice(5)} results={history} start={start} />
-          <details className="mt-4 text-sm text-muted">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2">
-              <Icon name="lock" size={17} /> Level 2 requirements
-            </summary>
-            <p className="pb-3">
-              Reach {Math.round((data?.gateAccuracy ?? 0.85) * 100)}% first-try accuracy over your
-              last {data?.gateAnswers ?? 40} answers at the current level across{" "}
-              {data?.gateDays ?? 3} or more practice days. Hints count as misses.
-            </p>
-          </details>
+          <TrackRows
+            gates={data?.gates}
+            levels={levels}
+            items={tracks.slice(5)}
+            results={history}
+            start={start}
+          />
+          <p className="mt-4 text-sm text-muted">
+            Each track has 12 levels. Only answers without hints count toward your next level.
+          </p>
         </>
       );
     else if (page === "absolute")
@@ -796,12 +775,18 @@ export default function App() {
                   String(levels.absolute || 1).padStart(2, "0") +
                   " · " +
                   [
-                    "Foundations",
+                    "Two notes",
                     "Three notes",
+                    "Four notes",
                     "Five notes",
+                    "Six notes",
                     "Naturals",
+                    "Eight notes",
+                    "Nine notes",
+                    "Ten notes",
                     "Chromatic",
-                    "Wider registers",
+                    "Two registers",
+                    "Three registers",
                   ][(levels.absolute || 1) - 1]
                 }
               />
@@ -856,86 +841,79 @@ export default function App() {
           </div>
         </>
       );
-    else if (page === "progress")
+    else if (page === "progress") inner = <ProgressPage data={data} />;
+    else if (page === "profile")
       inner = (
-        <>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <Title
-              label="Listening analytics"
-              title="Your progress."
-              description="See how your ear is developing, one practice session at a time."
-            />
-            <button className={primary} onClick={() => start(nextId, "repair")}>
-              Fix My Weaknesses <Icon name="arrow" size={17} />
-            </button>
-          </div>
-          <div className="my-6 grid grid-cols-2 gap-5 border-y border-line py-6 sm:grid-cols-3">
-            <Stat label="Overall mastery" value={`${mastery(data?.skills ?? [])}%`} />
-            <Stat label="Practice streak" value={streakText} />
-            <Stat label="Avg. response" value={`${avg(history)}s`} />
-          </div>
-          <h2 className="mb-3 text-xl font-semibold">Mastery by skill</h2>
-          <TrackRows
-            levels={levels}
-            items={tracks}
-            results={history}
-            skills={data?.skills ?? []}
-            start={start}
-          />
-          {data && (
-            <p className="mt-3 text-sm text-muted">
-              To advance, reach {Math.round(data.gateAccuracy * 100)}% first-try accuracy over the
-              last {data.gateAnswers} answers at your level across at least {data.gateDays} days.
-            </p>
-          )}
-          <div className="mt-7 grid gap-6 lg:grid-cols-2">
-            <section className="border-t border-line pt-5">
-              <h2 className="font-semibold">Response-time trend</h2>
-              <Trend today={day} results={history} />
-            </section>
-            <section className="border-t border-line pt-5">
-              <h2 className="font-semibold">Absolute-pitch benchmarks</h2>
-              <Trend today={day} results={benchmarks} monthly />
-            </section>
-            <section className="border-t border-line pt-5 lg:col-span-2">
-              <h2 className="font-semibold">Common mistakes and confusing pairs</h2>
-              <Mistakes results={history} />
-            </section>
-            <section className="border-t border-line pt-5 lg:col-span-2">
-              <h2 className="font-semibold">Skill details</h2>
-              {!data?.skills.length && (
-                <p className="mt-3 text-sm text-muted">
-                  Complete an exercise to see mastery by item.
-                </p>
-              )}
-              <ul className="divide-y divide-line">
-                {data?.skills.map((s) => (
-                  <li key={s.code} className="flex items-center justify-between gap-4 py-3 text-sm">
-                    <span>
-                      {s.code
-                        .replace("FUNC:MAJ:", "Major · ")
-                        .replace("FUNC:MIN:", "Minor · ")
-                        .replace("TRANS:", "Transition · ")
-                        .replace(">", " → ")
-                        .replace(":", " · ")}
-                    </span>
-                    <span className="tabular-nums">
-                      {s.mastered ? "Mastered · " : ""}
-                      {Math.round(s.mastery * 100)}% · {s.attempts} tries
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-        </>
+        <Profile
+          profile={profile}
+          busy={busy}
+          save={(next) =>
+            void run(async () => {
+              accept(await api.save(next));
+              setNotice("Profile saved.");
+            })
+          }
+        >
+          <details className="mt-3">
+            <summary className="min-h-11 cursor-pointer text-sm font-semibold">
+              Change password
+            </summary>
+            <form className="grid gap-3 sm:grid-cols-2" onSubmit={changePassword}>
+              <label>
+                Current password
+                <input
+                  name="current"
+                  className={field}
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+              <label>
+                New password
+                <input
+                  name="password"
+                  className={field}
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={72}
+                  required
+                />
+              </label>
+              <label>
+                Confirm new password
+                <input
+                  name="confirm"
+                  className={field}
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={72}
+                />
+              </label>
+              <p className="text-sm text-muted">
+                Changing your password signs you out on other devices.
+              </p>
+              <button className={secondary} disabled={busy}>
+                Update password
+              </button>
+            </form>
+          </details>
+          <button className={subtle + " text-accent"} onClick={logout}>
+            Sign out
+          </button>
+        </Profile>
       );
     else
       inner = (
         <>
-          <Title title="Settings" />
-          <div className="mt-7 divide-y divide-line border-y border-line">
-            <section className="py-5">
+          <Title
+            title="Settings"
+            description="Preview changes here. Save before leaving to apply them across your devices."
+          />
+          <div className="settings-layout">
+            <section className="surface">
               <h2 className="text-xl font-semibold">Appearance</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {modes.map((m) => (
@@ -949,8 +927,47 @@ export default function App() {
                   </button>
                 ))}
               </div>
+              <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-brand"
+                  checked={!motion}
+                  onChange={(e) => update({ motion: !e.target.checked })}
+                />{" "}
+                Reduce animations
+              </label>
             </section>
-            <section className="py-5">
+
+            <section className="surface">
+              <h2 className="text-xl font-semibold">Account & data</h2>
+              <p className="mt-2 text-sm break-all text-muted">{email}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className={secondary} onClick={() => go("profile")}>
+                  Edit profile & password
+                </button>
+                <button
+                  className={secondary}
+                  disabled={!data}
+                  onClick={() => {
+                    const url = URL.createObjectURL(
+                      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+                    );
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "aural-progress-" + day + ".json";
+                    link.click();
+                    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  Download practice data
+                </button>
+                <button className={subtle} onClick={logout}>
+                  Sign out
+                </button>
+              </div>
+            </section>
+
+            <section className="surface">
               <h2 className="text-xl font-semibold">Audio</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-semibold">
@@ -958,7 +975,7 @@ export default function App() {
                   <select
                     className={field}
                     value={instrument}
-                    onChange={(e) => setInstrument(e.target.value)}
+                    onChange={(e) => update({ playback: e.target.value })}
                   >
                     {instruments.map((i) => (
                       <option key={i}>{i}</option>
@@ -1005,7 +1022,7 @@ export default function App() {
                     className="size-5 accent-brand"
                     type="checkbox"
                     checked={pick}
-                    onChange={(e) => setPick(e.target.checked)}
+                    onChange={(e) => update({ pick: e.target.checked })}
                   />
                   Fingerpick chords
                 </label>
@@ -1014,75 +1031,34 @@ export default function App() {
                     className="size-5 accent-brand"
                     type="checkbox"
                     checked={drums}
-                    onChange={(e) => setDrums(e.target.checked)}
+                    onChange={(e) => update({ drums: e.target.checked })}
                   />
                   Drum accompaniment
                 </label>
               </div>
             </section>
-            <section className="py-5">
-              <h2 className="text-xl font-semibold">Account</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="text-sm font-semibold">
-                  Profile name
-                  <input
-                    className={field}
-                    value={name}
-                    onChange={(e) => update({ name: e.target.value })}
-                  />
-                </label>
-                <label className="text-sm font-semibold">
-                  Email
-                  <input className={field} type="email" value={email} readOnly />
-                </label>
-              </div>
-              <p className="mt-3 text-sm text-muted">Your sign-in email is read-only.</p>
-              <details className="mt-3">
-                <summary className="min-h-11 cursor-pointer text-sm font-semibold">
-                  Change password
-                </summary>
-                <form className="grid gap-3 sm:grid-cols-2" onSubmit={changePassword}>
-                  <label>
-                    Current password
-                    <input
-                      name="current"
-                      className={field}
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                    />
-                  </label>
-                  <label>
-                    New password
-                    <input
-                      name="password"
-                      className={field}
-                      type="password"
-                      autoComplete="new-password"
-                      minLength={8}
-                      maxLength={72}
-                      required
-                    />
-                  </label>
-                  <button className={secondary} disabled={busy}>
-                    Update password
-                  </button>
-                </form>
-              </details>
-              <button className={subtle + " text-accent"} onClick={logout}>
-                Sign out
-              </button>
-            </section>
-            <section className="py-5">
+
+            <section className="surface">
               <h2 className="text-xl font-semibold">Preferences</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-semibold">
-                  Timezone
-                  <input
+                  Time zone
+                  <select
                     className={field}
                     value={zone}
                     onChange={(e) => update({ zone: e.target.value })}
-                  />
+                  >
+                    {[
+                      ...new Set([
+                        zone,
+                        "UTC",
+                        Intl.DateTimeFormat().resolvedOptions().timeZone,
+                        ...Intl.supportedValuesOf("timeZone"),
+                      ]),
+                    ].map((z) => (
+                      <option key={z}>{z}</option>
+                    ))}
+                  </select>
                 </label>
                 <label className="text-sm font-semibold">
                   Your instrument
@@ -1110,34 +1086,66 @@ export default function App() {
                     ))}
                   </select>
                 </label>
-                <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    className="size-5 accent-brand"
-                    checked={!motion}
-                    onChange={(e) => update({ motion: !e.target.checked })}
-                  />{" "}
-                  Reduce animations
-                </label>
               </div>
+            </section>
+            <div className="flex flex-wrap gap-2 sm:col-span-full">
               <button
                 disabled={busy}
-                className={primary + " mt-5"}
+                className={primary}
                 onClick={() =>
                   void run(async () => {
-                    setProfile(await api.save(profile));
+                    accept(await api.save(profile));
+                    await progress.refetch();
                     setNotice("Settings saved.");
                   })
                 }
               >
                 Save settings
               </button>
-            </section>
+              <button
+                className={subtle}
+                disabled={busy}
+                onClick={() => {
+                  if (savedSettings.current) setProfile(savedSettings.current);
+                  setNotice("");
+                }}
+              >
+                Revert changes
+              </button>
+              <button
+                className={subtle}
+                disabled={busy}
+                onClick={() => {
+                  update({
+                    playback: instruments[0],
+                    drums: false,
+                    pick: false,
+                    volume: 80,
+                    tempo: 100,
+                    motion: true,
+                    mode: "System",
+                    goal: 10,
+                    zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                  });
+                  setNotice("Default preferences selected. Save to apply.");
+                }}
+              >
+                Restore defaults
+              </button>
+            </div>
           </div>
         </>
       );
     view = (
-      <Shell page={page} go={go}>
+      <Shell
+        avatar={profile.avatar}
+        username={profile.username}
+        name={name}
+        theme={theme}
+        toggle={toggle}
+        page={page}
+        go={go}
+      >
         {inner}
       </Shell>
     );
@@ -1149,7 +1157,18 @@ export default function App() {
       className="min-h-screen outline-none transition-colors"
       aria-busy={busy}
     >
-      {view}
+      <div
+        key={page}
+        className={
+          page === "landing"
+            ? ""
+            : page === "exercise"
+              ? "frame exercise-frame"
+              : "frame page-enter"
+        }
+      >
+        {view}
+      </div>
       {busy && (
         <div
           className="fixed top-0 left-0 z-50 h-1 w-full animate-pulse bg-brand"

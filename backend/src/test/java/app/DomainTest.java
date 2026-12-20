@@ -98,7 +98,7 @@ class DomainTest {
         var m=state.metrics(date.plusDays(4),r);
         assertEquals(.25,m.confusion());
         assertEquals("ii",state.confusion());
-        var p=new Plan();p.levels.put("progressions",4);
+        var p=new Plan();p.levels.put("progressions",7);
         var iv=new Item("progressions","IV");
         p.build(Plan.Kind.regular,"progressions",Map.of(iv.code(),state),date,r,rng);
         p.items.set(0,iv);
@@ -108,12 +108,30 @@ class DomainTest {
         assertEquals("ii",p.items.get(1).target());
         System.out.println("IV vs ii seed 42 "+m+" contrasts="+p.items.subList(1,7));
     }
+    @Test void gradualGatesAndSessionLimits()throws Exception{
+        var r=rules();var d=LocalDate.of(2026,1,1);
+        var rows=new ArrayList<>(Collections.nCopies(6,new Day(d,true)));
+        rows.addAll(Collections.nCopies(4,new Day(d,false)));
+        assertTrue(Adaptive.gate(1,r).met(rows));
+        assertFalse(Adaptive.gate(2,r).met(rows));
+        assertFalse(Adaptive.gate(5,r).met(Collections.nCopies(20,new Day(d,true))));
+        for(String track:Lesson.TRACKS){
+            assertEquals(12,r.levels().get(track));
+            var p=new Plan();p.build(Plan.Kind.regular,track,Map.of(),d,r,new Random(2));
+            assertEquals(10,p.items.size());
+        }
+    }
     @Test void dailyOrderAndStaircase()throws Exception{
         var rules=rules();var rng=new Random(1);var d=LocalDate.now();
         var plan=new Plan();plan.build(Plan.Kind.daily,"notes",Map.of(),d,rules,rng);
-        assertEquals(60,plan.items.size());
-        assertTrue(plan.items.subList(0,30).stream().allMatch(i->i.track().equals("absolute")));
-        for(int i=1;i<60;i++)assertNotEquals(plan.items.get(i-1),plan.items.get(i));
+        assertEquals(12,plan.items.size());
+        for(int seed=0;seed<100;seed++){
+            var dayPlan=new Plan();
+            dayPlan.build(Plan.Kind.daily,"notes",Map.of(),d,rules,new Random(seed));
+            assertEquals(6,dayPlan.items.stream().map(i->i.track()).distinct().count());
+        }
+        assertTrue(plan.items.subList(0,2).stream().allMatch(i->i.track().equals("absolute")));
+        for(int i=1;i<12;i++)assertNotEquals(plan.items.get(i-1),plan.items.get(i));
         var fine=new Plan();fine.build(Plan.Kind.regular,"fine",Map.of(),d,rules,rng);
         for(int i=0;i<2;i++)fine.advance(i,fine.question(i,rules,rng),true,null,rules,d,Clock.systemUTC());
         assertEquals(90,fine.cents);

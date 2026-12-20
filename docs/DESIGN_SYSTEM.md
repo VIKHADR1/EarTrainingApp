@@ -1,5 +1,13 @@
 # Aural design
 
-The original Figma export in src/index.css and src/App.tsx defines all surfaces. Paper #f9f7f7, panel #dbe2ef, ink and stage #112d4e, brand #3f72af. Dark mode uses #24272d paper and #e9edf3 ink. Muted, line, wash and accent are the existing color mixes. Use Geist at 14/16 px, responsive 32–50 px headings, Geist Mono labels and tabular scores. Keep 24/40/64 px page gutters, 1392 px limit, thin dividers, rounded-xl stages, pill actions and no raised shadows. Keep the waveform and resonance artwork.
+Use the theme tokens in src/index.css and the responsive layouts in src/studio.css. Public Sans is served locally. The public pages use an illustrated listening demo, a sticky navigation bar and interactive track samples. The signed-in workspace pairs a desktop sidebar with bottom navigation on phones.
 
-At 768 px navigation moves from the bottom thumb zone to the header. Keep visible outline focus, selected fill plus aria-pressed, hover wash, active scale, disabled opacity, inline status messages for requests or playback failures and text plus icons for feedback. Theme and motion follow existing CSS. Preserve the exercise layout when adding slot, comparison, timer and loading states.
+Keep keyboard focus visible, pair feedback colors with text and respect reduced motion. Check both themes at phone and desktop widths. Capture screenshots after entrance animations finish.
+
+## Practice workspace
+
+Desktop navigation stays in the sidebar. The top bar contains the theme toggle and profile shortcut. Animate the main content only so the phone navigation remains fixed to the viewport. Use goal-dial for the SVG progress circle to avoid the Tailwind ring utility.
+
+Dark mode uses a navy canvas, slate panels, ice-blue actions, teal for higher accuracy and amber for lower accuracy. Charts always include numbers and text labels. The 7-day, 30-day and all-time filters cover the summary, track chart, comparisons and common mistakes. Response time, benchmarks and overall mastery have individually labeled time windows. Tracks need five attempts each for a comparison. Ties share the same rank.
+
+The avatar opens Profile. The optional username is unique without regard to case. Email remains the sign-in identifier. The browser crops photos to a centered 160-pixel square and re-encodes them before upload. The API accepts only a bounded JPEG thumbnail. Audio playback, goal, time zone, theme and motion preferences are saved per account. Download practice data exports the learner's progress as JSON.

@@ -19,6 +19,12 @@ components:
         volume: { type: integer }
         motion: { type: boolean }
         onboarded: { type: boolean }
+        username: { type: string, pattern: '^([A-Za-z0-9_]{3,24})?$' }
+        bio: { type: string, maxLength: 160 }
+        avatar: { type: string, maxLength: 22000, description: Base64 encoded 160x160 JPEG or empty }
+        playback: { type: string }
+        drums: { type: boolean }
+        pick: { type: boolean }
     Bootstrap:
       type: object
       additionalProperties: false
@@ -133,15 +139,21 @@ components:
     Progress:
       type: object
       additionalProperties: false
-      required: [history, benchmarks, levels, skills, gateAnswers, gateDays, gateAccuracy, today, recommended, daily, dailyPosition, dailyTotal]
+      required: [history, benchmarks, levels, skills, gates, today, recommended, daily, dailyPosition, dailyTotal]
       properties:
         history: { type: array, items: { $ref: '#/components/schemas/Result' } }
         benchmarks: { type: array, items: { $ref: '#/components/schemas/Result' } }
         levels: { type: object, additionalProperties: { type: integer } }
         skills: { type: array, items: { $ref: '#/components/schemas/Skill' } }
-        gateAnswers: { type: integer }
-        gateDays: { type: integer }
-        gateAccuracy: { type: number }
+        gates:
+          type: object
+          additionalProperties:
+            type: object
+            required: [answers, hits, days]
+            properties:
+              answers: { type: integer }
+              hits: { type: integer }
+              days: { type: integer }
         today: { type: string }
         recommended: { type: string }
         daily: { anyOf: [{ type: string }, { type: 'null' }] }

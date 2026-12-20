@@ -40,7 +40,7 @@ class ApiTest {
             var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1/"+path));
             if(csrf!=null)req.header("X-CSRF-TOKEN",csrf);
             if(key!=null)req.header("Idempotency-Key",key);
-            if(body!=null)req.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+            if(body!=null)req.header("Content-Type","application/json").method(path.equals("settings")?"PUT":"POST",HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
             var res=http.send(req.build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(status,res.statusCode(),path+" "+res.body());
             assertTrue(res.headers().firstValue("X-Request-Id").isPresent());
@@ -58,6 +58,21 @@ class ApiTest {
             assertNotEquals(cookie,cookies.getCookieStore().getCookies().getFirst().getValue());
             return get("bootstrap").get("catalog");
         }
+    }
+    @Test void profileOwnershipAndValidation()throws Exception{
+        var a=new Browser();var b=new Browser();
+        a.register();b.register();
+        var first=(tools.jackson.databind.node.ObjectNode)a.get("settings");
+        var other=(tools.jackson.databind.node.ObjectNode)b.get("settings");
+        first.put("username","EarTester").put("bio","Learning piano").put("drums",true);
+        a.send("settings",first,200,null);
+        assertEquals(first,a.get("bootstrap").get("settings"));
+        b.send("settings",other.put("username","eartester"),409,null);
+        assertEquals("",b.get("settings").get("username").asString());
+        a.send("settings",first.put("avatar","bad image"),400,null);
+        a.send("settings",first.put("avatar","").put("username","__"),400,null);
+        a.send("settings",first.put("username",""),200,null);
+        b.send("settings",other,200,null);
     }
     @Test void fullLesson()throws Exception{
         var a=new Browser();var b=new Browser();
@@ -148,13 +163,23 @@ class ApiTest {
         a.post(path+"abandon",Map.of());
         a.send(path+"next",null,404,null);
     }
-    @Test void perfectPlacementCoversEveryRelativeStageAndEverySlot()throws Exception{
+    @Test void perfectPlacementThenAdvancedProgressionSlots()throws Exception{
         var a=new Browser();a.register();
         var sid=a.post("placement",Map.of()).get("id").asString();
         var path="sessions/"+sid+"/";
         var covered=new LinkedHashMap<String,Integer>();
         int slotCount=0;
-        for(int i=0;i<50;i++){
+        for(int i=0;i<20;i++){
+            if(i==10){
+                assertEquals(3,a.get("progress").get("levels").get("progressions").asInt());
+                sid=a.post("sessions",Map.of("kind","regular","track","progressions")).get("id").asString();
+                path="sessions/"+sid+"/";
+                var fixture=new app.curriculum.Plan();
+                fixture.levels.put("progressions",8);
+                fixture.build(app.curriculum.Plan.Kind.regular,"progressions",Map.of(),java.time.LocalDate.now(),DomainTest.rules(),new Random(17));
+                db.update("update session set plan=? where id=?",json.writeValueAsString(fixture),UUID.fromString(sid));
+                slotCount=0;
+            }
             var q=a.get(path+"next");
             String question=q.get("questionId").asString();
             covered.merge(q.get("track").asString(),1,Integer::sum);
@@ -166,12 +191,12 @@ class ApiTest {
             a.post(path+"play?question="+question,Map.of());
             var result=a.send("attempts?session="+sid,Map.of("questionId",question,"answers",answers,"responseMs",1000),200,question);
             assertTrue(result.get("passed").asBoolean());
-            if(result.get("complete").asBoolean())break;
+            assertEquals(i==9||i==19,result.get("complete").asBoolean());
         }
-        assertEquals(Map.of("notes",10,"octaves",6,"intervals",8,"chords",10,"progressions",16),covered);
+        assertEquals(Map.of("notes",2,"octaves",2,"intervals",2,"chords",2,"progressions",12),covered);
         assertEquals(slotCount,db.queryForObject("select count(*) from attempt a join question q on q.id=a.question_id where q.session_id=?",Integer.class,UUID.fromString(sid)));
         var progress=a.get("progress");
-        assertEquals(8,progress.get("levels").get("progressions").asInt());
+        assertEquals(3,progress.get("levels").get("progressions").asInt());
         assertTrue(progress.get("skills").toString().contains("TRANS:"));
         assertTrue(progress.get("skills").toString().contains("FUNC:"));
     }

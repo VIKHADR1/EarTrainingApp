@@ -10,8 +10,22 @@ The executable course is defined by Lesson.options and Lesson.generate. practice
 | Chords | Major/minor, diminished/augmented/suspended, seventh qualities, inversions, open textures |
 | Progressions | Tonic, bass degree, I/IV/V, ii and vi, inversions, mixture and secondary dominants, arpeggiated ii–V–I practice, one listen |
 | Absolute pitch | C/G, add E, add D/A, all naturals, all chromatic classes, wider registers |
-| Fine pitch | Two consecutive correct answers reduce the difference. One miss increases it. Start and cap at 100 cents, use 10-cent steps above 20 and 2-cent steps at or below 20. Floor 2 cents. Stop after eight reversals or 30 questions. |
+| Fine pitch | Starting distance narrows from 100 to 6 cents. Two correct judgments narrow it further and one miss widens it. The floor is 2 cents. |
 
-The default gate requires at least 34 correct among the latest 40 questions at the stage, spanning three distinct local days. A hinted or timed-out answer is a miss. A multislotted question must be correct across all slots for the gate. Underlying slot and transition skills update separately.
+Each track has 12 levels. Unlocks use the latest answers at the current level. Hints and timeouts count as misses. Every slot must be correct for a multi-part answer to count.
 
-Placement starts each relative track at its first stage, rises after two consecutive correct responses and ends the track one stage lower after a miss, with a minimum of level one. A daily practice session starts with up to 30 reference-free judgments or five minutes, then 10 questions drawn from the first three tracks and 20 from the last two. Free practice, targeted repair and the monthly 12-class benchmark have separate entry points. A completed benchmark never trains adaptive states. Absolute-pitch tests allow one play, have a deadline from 5000 to 1500 ms and play a masking sound after submission. Improvement is individual.
+| Level | Correct / answers | Minimum practice days |
+| --- | --- | --- |
+| 1 | 6/10 | 1 |
+| 2 | 7/10 | 1 |
+| 3 | 8/10 | 1 |
+| 4 | 12/15 | 1 |
+| 5 | 16/20 | 2 |
+| 6 | 17/20 | 2 |
+| 7 | 21/25 | 2 |
+| 8 | 25/30 | 2 |
+| 9 | 26/30 | 3 |
+| 10 | 30/35 | 3 |
+| 11 | 34/40 | 3 |
+
+Placement uses two probes per relative track and starts the learner at level 1, 2 or 3 according to correct answers. Standard and targeted lessons have ten questions. Daily practice includes two absolute pitch questions, five on notes, octaves and intervals, and five on chords and progressions. Absolute pitch practice has a five-minute cutoff. The separate monthly benchmark covers all 12 pitch classes without updating adaptive states.
