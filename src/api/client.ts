@@ -9,9 +9,18 @@ export type Progress = Schema["Progress"];
 
 const client = createClient<paths>({ baseUrl: "/api/v1", credentials: "same-origin" });
 let csrf = "";
+let pending: Promise<Schema["Bootstrap"]> | undefined;
+function bootstrap() {
+  return pending ??= client.GET("/bootstrap").then(({ data }) => {
+    csrf = data!.csrf;
+    return data!;
+  }).finally(() => { pending = undefined; });
+}
 client.use({
-  onRequest({ request }) {
-    if (request.method !== "GET") request.headers.set("X-CSRF-TOKEN", csrf);
+  async onRequest({ request }) {
+    if (request.method === "GET") return;
+    if (!csrf || pending) await bootstrap();
+    request.headers.set("X-CSRF-TOKEN", csrf);
   },
   async onResponse({ response }) {
     if (response.ok && !response.headers.get("content-type")?.includes("text/html"))
@@ -31,11 +40,7 @@ client.use({
   },
 });
 export const api = {
-  async bootstrap() {
-    const { data } = await client.GET("/bootstrap");
-    csrf = data!.csrf;
-    return data!;
-  },
+  bootstrap,
   async authenticate(signup: boolean, body: Schema["Credentials"]) {
     await client.POST(signup ? "/auth/signup" : "/auth/signin", { body });
     return api.bootstrap();
