@@ -1,0 +1,28 @@
+FROM node:22-alpine AS ui
+WORKDIR /src
+RUN corepack enable && corepack prepare pnpm@10.34.3 --activate
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY src ./src
+COPY public ./public
+COPY .figma/make/site.json ./.figma/make/site.json
+COPY vite.config.ts tsconfig.json index.html ./
+RUN pnpm typecheck && pnpm build
+
+FROM maven:3-eclipse-temurin-25 AS api
+WORKDIR /build
+COPY backend/pom.xml .
+COPY backend/src/main src/main
+RUN mvn -B -ntp package
+
+FROM caddy:2-alpine AS proxy
+FROM eclipse-temurin:25-jre
+WORKDIR /app
+COPY --from=proxy /usr/bin/caddy /usr/local/bin/caddy
+COPY --from=ui /src/dist /srv
+COPY --from=api /build/target/aural-1.0.0.jar app.jar
+COPY Caddyfile render-start.sh ./
+ENV API_UPSTREAM=127.0.0.1:8080 SERVER_ADDRESS=127.0.0.1 COOKIE_SECURE=true HOME=/tmp GOMEMLIMIT=32MiB
+USER 10001:10001
+EXPOSE 10000
+ENTRYPOINT ["bash","render-start.sh"]
