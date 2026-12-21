@@ -31,7 +31,7 @@ export default function Trend({
           <div className="relative flex h-25 w-full max-w-12 items-end rounded-md bg-wash">
             <div
               className="w-full rounded-md bg-accent"
-              style={{ height: `${(p.value / max) * 100}%` }}
+              style={{ animationDelay: i * 65 + "ms", height: `${(p.value / max) * 100}%` }}
             />
           </div>
           <span className="text-[12px] text-muted">{p.label}</span>

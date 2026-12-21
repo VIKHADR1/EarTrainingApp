@@ -14,6 +14,7 @@ import Meter from "./design-system/Meter";
 import Stat from "./design-system/Stat";
 import Title from "./design-system/Title";
 import Shell from "./design-system/Shell";
+import Turntable from "./design-system/Turntable";
 import Frame from "./design-system/Frame";
 import Wave from "./design-system/Wave";
 
@@ -431,6 +432,11 @@ export default function App() {
     document.addEventListener("click", ripple);
     return () => document.removeEventListener("click", ripple);
   }, []);
+  useEffect(() => {
+    if (!["Profile saved.", "Settings saved.", "Password updated."].includes(notice)) return;
+    const timer = window.setTimeout(() => setNotice(""), 3600);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   let view: ReactNode;
   if (page === "landing")
     view = (
@@ -444,188 +450,196 @@ export default function App() {
         error={audioError}
         playing={playing}
         start={startFlow}
-        registrationEnabled={registrationEnabled}
+        registrationEnabled={registrationEnabled || bootstrap.isPending}
       />
     );
   else if (signing)
     view = (
       <Frame go={go} theme={theme} toggle={toggle}>
-        <main id="main-content" className="mx-auto max-w-[480px] px-5 py-12 sm:py-20">
-          <Title
-            title={
-              page === "signin"
-                ? "Sign in"
-                : page === "signup"
-                  ? "Create an account"
-                  : "Reset your password"
-            }
-          />
-          {page === "signup" && bootstrap.isPending ? (
-            <p role="status">Checking registration availability…</p>
-          ) : page === "signup" && !registrationEnabled ? (
-            <section className="mt-7 space-y-4 border-t border-line pt-6" role="status">
-              <p className="font-semibold">New account creation is paused.</p>
-              <p className="text-sm text-muted">
-                Child privacy and safety safeguards, including age and parent or guardian rules,
-                must be finalized before registration opens. Existing account holders can still sign
-                in.
-              </p>
-              <p className="text-sm text-muted">
-                Review the{" "}
-                <a
-                  className="text-accent underline"
-                  href="/#privacy"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  draft Privacy Notice
-                </a>{" "}
-                and{" "}
-                <a
-                  className="text-accent underline"
-                  href="/#terms"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  draft Terms of Use
-                </a>
-                .
-              </p>
-              <button type="button" className={secondary} onClick={() => go("landing")}>
-                Return to Aural
-              </button>
-            </section>
-          ) : (
-            <form onSubmit={auth} key={page} className="mt-7 space-y-4 border-t border-line pt-6">
-              {page === "signup" && (
-                <label className="block text-sm font-semibold">
-                  Name
-                  <input className={field} name="name" autoComplete="name" required />
-                </label>
-              )}
-              {page === "signup" && (
-                <label className="flex items-start gap-3 text-sm">
-                  <input className="mt-1 h-4 w-4 accent-accent" type="checkbox" name="confirmedAdult" required />
-                  I confirm that I am an adult where I live.
-                </label>
-              )}
-              {page === "signup" && (
-                <label className="flex items-start gap-3 text-sm">
-                  <input
-                    className="mt-1 h-4 w-4 accent-accent"
-                    type="checkbox"
-                    name="acceptedTerms"
-                    required
-                  />
-                  <span>
-                    I agree to the{" "}
-                    <a
-                      className="text-accent underline"
-                      href="/#terms"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Terms of Use
-                    </a>{" "}
-                    and acknowledge the{" "}
-                    <a
-                      className="text-accent underline"
-                      href="/#privacy"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Privacy Notice
-                    </a>
-                    .
-                  </span>
-                </label>
-              )}
-              {page !== "reset" && (
-                <label className="block text-sm font-semibold">
-                  Email
-                  <input
-                    className={field}
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    defaultValue={email}
-                    required
-                    placeholder="you@example.com"
-                  />
-                </label>
-              )}
-              {page !== "forgot" && (
-                <label className="block text-sm font-semibold">
-                  Password
-                  <input
-                    className={field}
-                    type="password"
-                    name="password"
-                    minLength={8}
-                    maxLength={72}
-                    autoComplete={page === "signin" ? "current-password" : "new-password"}
-                    required
-                    placeholder="At least 8 characters"
-                  />
-                </label>
-              )}
-              <p className="text-sm text-muted">
-                {page === "forgot"
-                  ? "We’ll email a link to reset your password."
-                  : page === "signin"
-                    ? "Sign in to continue your practice."
-                    : "Use at least 8 characters."}
-              </p>
-              {notice && (
-                <p className="rounded-lg bg-wash p-3 text-sm" role="status">
-                  {notice}
-                </p>
-              )}
-              <button
-                className={`${primary} w-full`}
-                type="submit"
-                disabled={busy || !bootstrap.data}
-              >
-                {page === "signin"
-                  ? "Sign In"
+        <div className="account-stage">
+          <Turntable />
+          <main id="main-content">
+            <Title
+              title={
+                page === "signin"
+                  ? "Sign in"
                   : page === "signup"
-                    ? "Create Account"
-                    : page === "reset"
-                      ? "Set new password"
-                      : "Send reset link"}{" "}
-                <Icon name="arrow" size={17} />
-              </button>
-              <div className="flex flex-wrap justify-between gap-1">
-                {page === "signin" ? (
-                  <>
-                    <button
-                      type="button"
-                      className={`${subtle} text-accent`}
-                      onClick={() => go("signup")}
-                    >
-                      Create account
-                    </button>
-                    <button
-                      type="button"
-                      className={`${subtle} text-accent`}
-                      onClick={() => go("forgot")}
-                    >
-                      Forgot password?
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className={`${subtle} text-accent`}
-                    onClick={() => go("signin")}
+                    ? "Create an account"
+                    : "Reset your password"
+              }
+            />
+            {page === "signup" && bootstrap.isPending ? (
+              <p role="status">Checking registration availability…</p>
+            ) : page === "signup" && !registrationEnabled ? (
+              <section className="mt-7 space-y-4" role="status">
+                <p className="font-semibold">New account creation is paused.</p>
+                <p className="text-sm text-muted">
+                  Child privacy and safety safeguards, including age and parent or guardian rules,
+                  must be finalized before registration opens. Existing account holders can still
+                  sign in.
+                </p>
+                <p className="text-sm text-muted">
+                  Review the{" "}
+                  <a
+                    className="text-accent underline"
+                    href="/#privacy"
+                    target="_blank"
+                    rel="noreferrer"
                   >
-                    Back to sign in
-                  </button>
+                    draft Privacy Notice
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    className="text-accent underline"
+                    href="/#terms"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    draft Terms of Use
+                  </a>
+                  .
+                </p>
+                <button type="button" className={secondary} onClick={() => go("landing")}>
+                  Return to Aural
+                </button>
+              </section>
+            ) : (
+              <form onSubmit={auth} key={page} className="mt-7 space-y-4 border-t border-line pt-6">
+                {page === "signup" && (
+                  <label className="block text-sm font-semibold">
+                    Name
+                    <input className={field} name="name" autoComplete="name" required />
+                  </label>
                 )}
-              </div>
-            </form>
-          )}
-        </main>
+                {page === "signup" && (
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      className="mt-1 h-4 w-4 accent-accent"
+                      type="checkbox"
+                      name="confirmedAdult"
+                      required
+                    />
+                    I confirm that I am an adult where I live.
+                  </label>
+                )}
+                {page === "signup" && (
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      className="mt-1 h-4 w-4 accent-accent"
+                      type="checkbox"
+                      name="acceptedTerms"
+                      required
+                    />
+                    <span>
+                      I agree to the{" "}
+                      <a
+                        className="text-accent underline"
+                        href="/#terms"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Terms of Use
+                      </a>{" "}
+                      and acknowledge the{" "}
+                      <a
+                        className="text-accent underline"
+                        href="/#privacy"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Privacy Notice
+                      </a>
+                      .
+                    </span>
+                  </label>
+                )}
+                {page !== "reset" && (
+                  <label className="block text-sm font-semibold">
+                    Email
+                    <input
+                      className={field}
+                      type="email"
+                      name="email"
+                      autoComplete="email"
+                      defaultValue={email}
+                      required
+                      placeholder="you@example.com"
+                    />
+                  </label>
+                )}
+                {page !== "forgot" && (
+                  <label className="block text-sm font-semibold">
+                    Password
+                    <input
+                      className={field}
+                      type="password"
+                      name="password"
+                      minLength={8}
+                      maxLength={72}
+                      autoComplete={page === "signin" ? "current-password" : "new-password"}
+                      required
+                      placeholder="At least 8 characters"
+                    />
+                  </label>
+                )}
+                <p className="text-sm text-muted">
+                  {page === "forgot"
+                    ? "We’ll email a link to reset your password."
+                    : page === "signin"
+                      ? "Sign in to continue your practice."
+                      : "Use at least 8 characters."}
+                </p>
+                {notice && (
+                  <p className="rounded-lg bg-wash p-3 text-sm" role="status">
+                    {notice}
+                  </p>
+                )}
+                <button
+                  className={`${primary} w-full`}
+                  type="submit"
+                  disabled={busy || !bootstrap.data}
+                >
+                  {page === "signin"
+                    ? "Sign In"
+                    : page === "signup"
+                      ? "Create Account"
+                      : page === "reset"
+                        ? "Set new password"
+                        : "Send reset link"}{" "}
+                  <Icon name="arrow" size={17} />
+                </button>
+                <div className="flex flex-wrap justify-between gap-1">
+                  {page === "signin" ? (
+                    <>
+                      <button
+                        type="button"
+                        className={`${subtle} text-accent`}
+                        onClick={() => go("signup")}
+                      >
+                        Create account
+                      </button>
+                      <button
+                        type="button"
+                        className={`${subtle} text-accent`}
+                        onClick={() => go("forgot")}
+                      >
+                        Forgot password?
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`${subtle} text-accent`}
+                      onClick={() => go("signin")}
+                    >
+                      Back to sign in
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </main>
+        </div>
       </Frame>
     );
   else if (page === "onboarding") {
@@ -637,7 +651,11 @@ export default function App() {
     ];
     view = (
       <Frame go={go} theme={theme} toggle={toggle}>
-        <main className="mx-auto max-w-[610px] px-5 py-12 sm:py-18">
+        <main
+          id="main-content"
+          key={step}
+          className="setup mx-auto max-w-[610px] px-5 py-12 sm:py-18"
+        >
           <div className="mb-8">
             <p className="mb-2 text-sm text-muted">Step {step + 1} of 4</p>
             <Meter value={(step + 1) * 25} label="Setup progress" />
@@ -652,7 +670,7 @@ export default function App() {
           />
           {step === 0 && (
             <div className="mt-6 py-7 text-accent">
-              <Wave />
+              <Wave active />
             </div>
           )}
           {step === 1 && (
@@ -743,7 +761,10 @@ export default function App() {
   else if (page === "summary")
     view = (
       <Frame go={go} theme={theme} toggle={toggle}>
-        <main className="mx-auto max-w-[730px] px-5 py-12 sm:px-8 sm:py-16">
+        <main
+          id="main-content"
+          className="results mx-auto max-w-[730px] px-5 py-12 sm:px-8 sm:py-16"
+        >
           <Title
             title={sessionType === "placement" ? "Placement results" : "Session results"}
             description={
@@ -755,7 +776,7 @@ export default function App() {
                     .join(", ")
             }
           />
-          <div className="mt-6 grid grid-cols-2 gap-5 border-y border-line py-5 sm:grid-cols-3">
+          <div className="result-stats mt-6 grid grid-cols-2 gap-5 py-5 sm:grid-cols-3">
             <Stat label="Accuracy" value={`${acc(session)}%`} />
             <Stat label="Questions completed" value={`${session.length}/${total}`} />
             <Stat label="Avg. response" value={`${avg(session)}s`} />
@@ -1260,7 +1281,7 @@ export default function App() {
       {((!signing && notice) || bootstrap.isError || (signed && progress.isError)) && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-2 text-sm md:bottom-6"
+          className="app-notice fixed inset-x-4 top-2 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl px-4 py-1 text-sm sm:top-4"
         >
           {notice || bootstrap.error?.message || progress.error?.message}
           {notice ? (

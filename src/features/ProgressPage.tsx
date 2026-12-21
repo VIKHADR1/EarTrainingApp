@@ -59,13 +59,13 @@ export default function ProgressPage({ data }: { data?: Progress }) {
           </div>
         ))}
       </div>
-      <div className="insights">
+      <div className="insights" key={period}>
         <section>
           <h2>Accuracy by track</h2>
           <p>Correct answers out of all attempts, including hints and timeouts.</p>
           <ul className="track-plot">
-            {rows.map((t) => (
-              <li key={t.id}>
+            {rows.map((t, i) => (
+              <li key={t.id} style={{ animationDelay: i * 45 + "ms" }}>
                 <span>{t.name}</span>
                 <small>{t.count ? t.correct + " / " + t.count : "Untried"}</small>
                 <div>

@@ -16,11 +16,11 @@ export default function Frame({
 }) {
   return (
     <div className="min-h-screen">
-      <header className="border-b border-line">
+      <header>
         <div className={`${wrap} flex min-h-[72px] items-center justify-between`}>
           <Logo onClick={() => go("landing")} />
           <button aria-label="Toggle color theme" className={`${subtle} w-11`} onClick={toggle}>
-            <Icon name={theme === "dark" ? "sun" : "moon"} />
+            <Icon key={theme} name={theme === "dark" ? "sun" : "moon"} />
           </button>
         </div>
       </header>

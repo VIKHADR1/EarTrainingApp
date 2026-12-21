@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { Result, Question } from "../api/client";
 import Icon from "../design-system/Icon";
+import SoundRibbon from "../design-system/SoundRibbon";
 import Wave from "../design-system/Wave";
 import Meter from "../design-system/Meter";
 import Piano from "../design-system/Piano";
@@ -69,7 +70,11 @@ export default function Exercise({
     return () => window.removeEventListener("keydown", key);
   });
   return (
-    <main key={q.questionId} className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9">
+    <main
+      id="main-content"
+      key={q.questionId}
+      className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9"
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <button className={subtle} onClick={back}>
           <Icon name="back" size={17} /> Exit
@@ -86,7 +91,11 @@ export default function Exercise({
         {q.prompt}
       </h1>
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] md:items-start md:gap-10">
-        <div className="rounded-xl bg-stage px-4 py-6 text-center text-stage-ink sm:py-8">
+        <div
+          data-playing={playing}
+          className="sound-stage rounded-xl bg-stage px-4 py-6 text-center text-stage-ink sm:py-8"
+        >
+          <SoundRibbon />
           <div className="mb-4 text-mist">
             <Wave active={playing} />
           </div>
@@ -162,10 +171,11 @@ export default function Exercise({
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
-              {options.map((o) => (
+            <div className="answers flex flex-wrap gap-2">
+              {options.map((o, i) => (
                 <button
                   key={o}
+                  style={{ animationDelay: i * 25 + "ms" }}
                   aria-pressed={!isProgression ? answer.includes(o) : undefined}
                   disabled={isProgression && answer.length === need}
                   onClick={() => set(o)}
@@ -211,8 +221,15 @@ export default function Exercise({
           <div aria-live="polite" className="min-w-0 animate-[appear_.22s_ease-out] py-2">
             <h2 className="flex items-center gap-2 text-lg font-semibold">
               <span
-                className={`grid size-7 place-items-center rounded-full ${correct ? "bg-[#d6f4e2] text-[#135935]" : "bg-[#fae3d9] text-[#812e21]"}`}
+                className={`relative grid size-7 place-items-center rounded-full ${correct ? "bg-[#d6f4e2] text-[#135935]" : "bg-[#fae3d9] text-[#812e21]"}`}
               >
+                {correct && (
+                  <span aria-hidden="true" className="burst">
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <i key={i} style={{ rotate: i * 36 + "deg" }} />
+                    ))}
+                  </span>
+                )}
                 <Icon name={correct ? "check" : "close"} size={16} />
               </span>
               {correct ? "That’s right." : "Not quite."}

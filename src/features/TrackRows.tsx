@@ -22,14 +22,18 @@ export default function TrackRows({
 }) {
   return (
     <div className="track-list">
-      {items.map((t) => {
+      {items.map((t, i) => {
         const attempts = results.filter((r) => r.id === t.id),
           level = levels[t.id] || 1;
         const score = skills ? mastery(skills, t.id) : acc(attempts);
         return (
-          <div key={t.id} className={"track-row tone-" + t.id}>
-            <span className="tile-icon">
-              <Icon name={t.icon} />
+          <div
+            key={t.id}
+            style={{ animationDelay: i * 55 + "ms" }}
+            className={"track-row tone-" + t.id}
+          >
+            <span className="tile-icon" aria-hidden="true">
+              <span className="instrument" />
             </span>
             <h3 className="min-w-[110px] flex-1 font-semibold">{t.name}</h3>
             <div className="order-last w-full sm:order-none sm:w-36">

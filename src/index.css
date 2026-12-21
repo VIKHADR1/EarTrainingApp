@@ -1,12 +1,13 @@
-@import './font.css';
-@import 'tailwindcss';
-@import './studio.css';
+@import "./font.css";
+@import "tailwindcss";
+@import "./studio.css";
+@import "./cover.css";
 @source not '../.taste-skill';
 @source not '../.agents';
 
 @theme inline {
-  --font-sans: 'Public Sans', sans-serif;
-  --font-mono: 'Public Sans', sans-serif;
+  --font-sans: "Instrument Sans", sans-serif;
+  --font-mono: "Instrument Sans", sans-serif;
   --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
@@ -15,45 +16,94 @@
   --color-wash: var(--wash);
   --color-accent: var(--accent);
   --color-brand: var(--brand);
-  --color-brand-ink: #f9f7f7;
+  --color-brand-ink: #fff;
   --color-stage: var(--stage);
-  --color-stage-ink: #f9f7f7;
+  --color-stage-ink: #fff;
   --color-mist: #dbe2ef;
 }
 
 @keyframes signal {
-  0%, 100% { transform: scaleY(.68); }
-  50% { transform: scaleY(1); }
+  0%,
+  100% {
+    transform: scaleY(0.68);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 @keyframes appear {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @layer base {
   :root {
-    color-scheme:light; --paper:#f7f8ff; --panel:#fff; --ink:#161941; --muted:#606587; --line:#e5e5f4;
-    --wash:#eeecff; --accent:#5946de; --brand:#6251eb; --stage:#342e83; --stage-glow:#8977ff;
+    color-scheme: light;
+    --paper: #f0f6ff;
+    --panel: #fff;
+    --ink: #0b2042;
+    --muted: #4a607c;
+    --line: #dce7f6;
+    --wash: #deebff;
+    --accent: #1753e6;
+    --brand: #235bfa;
+    --stage: #0d306c;
+    --ice: #e9f4ff;
+    --nav: #0a2043;
+    --signal: #689dfb;
+    --spring: cubic-bezier(0.22, 1.35, 0.41, 1);
+    --glide: cubic-bezier(0.2, 0.76, 0.2, 1);
   }
-  :root[data-theme='dark'] {
-    color-scheme:dark; --paper:#10101d; --panel:#1a1a2e; --ink:#f1f0ff; --muted:#b2b1ce;
-    --line:#343450; --wash:#302b55; --accent:#b9adff; --brand:#6251eb; --stage:#342e83; --stage-glow:#8977ff;
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #071323;
+    --panel: #10223b;
+    --ink: #eef7ff;
+    --muted: #a9bfda;
+    --line: #21395b;
+    --wash: #1c385e;
+    --accent: #88baff;
+    --brand: #235bfa;
+    --stage: #132f65;
+    --ice: #091b32;
+    --nav: #235bfa;
+    --signal: #4289ed;
   }
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
   }
-  body { background: var(--paper); color: var(--ink); }
-  button:not(:disabled), select { cursor: pointer; }
-  :root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after {
+  input,
+  select {
+    accent-color: var(--brand);
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :root[data-motion="off"] *,
+  :root[data-motion="off"] *::before,
+  :root[data-motion="off"] *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 
-  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
   }
@@ -62,9 +112,11 @@
     *,
     *::before,
     *::after {
+      animation-delay: 0s !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       scroll-behavior: auto !important;
+      transition-delay: 0s !important;
       transition-duration: 0.01ms !important;
     }
   }

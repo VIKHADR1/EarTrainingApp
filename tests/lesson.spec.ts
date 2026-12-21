@@ -169,3 +169,25 @@ test("legal information and essential-only cookie notice are reachable", async (
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
 });
+test("pitch player, color theme and reduced motion work together", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  await page.goto("/");
+  const player = page.getByRole("group", { name: "Pitch player" });
+  await expect(player).toContainText("261.63 Hz");
+  await button(page, "Next pitch").click();
+  await expect(player).toContainText("293.66 Hz");
+  await expect(button(page, "Stop playback")).toBeVisible();
+  await button(page, "Previous pitch").click();
+  await expect(player).toContainText("261.63 Hz");
+  await button(page, "Toggle color theme").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".cans img")).toHaveJSProperty("complete", true);
+  expect(
+    await page.locator(".cans img").evaluate((img: HTMLImageElement) => img.naturalWidth),
+  ).toBeGreaterThan(400);
+  await expect(page.locator(".cans img")).toHaveCSS("animation-iteration-count", "1");
+  await fits(page);
+  await page.getByRole("link", { name: "View all tracks" }).click();
+  await expect(page.locator(".library .tile")).toHaveCount(7);
+  await fits(page);
+});

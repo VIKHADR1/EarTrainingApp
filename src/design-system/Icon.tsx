@@ -1,4 +1,8 @@
 const paths: Record<string, string> = {
+  left: "m15 6-6 6 6 6",
+  right: "m9 6 6 6-6 6",
+  beamed: "M8 5l12-2v13a3 2 0 1 1-1-1.5V8L9 10v8a3 2 0 1 1-1-1.5Z",
+  quaver: "M12 17V3q2 4 7 4v5q-5-.5-7-4M12 17a4 3 0 1 1-8 0 4 3 0 0 1 8 0Z",
   wave: "M2 12h3l3-7 4 14 4-13 3 6h3",
   arrow: "M4 12h15m-6-6 6 6-6 6",
   back: "M20 12H5m6-6-6 6 6 6",

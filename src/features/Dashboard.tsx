@@ -2,6 +2,7 @@ import type { Kind, Progress } from "../api/client";
 import { tracks } from "./tracks";
 import { acc, streak, latestTracks, getDay } from "./stats";
 import TrackRows from "./TrackRows";
+import SoundRibbon from "../design-system/SoundRibbon";
 import Icon from "../design-system/Icon";
 import { primary } from "../design-system/styles";
 
@@ -55,17 +56,6 @@ export default function Dashboard({
           ? "You’ve finished today’s practice. Pick any track to keep going."
           : "Ready to train your ears?"}
       </p>
-      <div className="stats-grid">
-        {stats.map(([label, value, icon, tone]) => (
-          <div key={label} className={"tone-" + tone}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-            <div className="tile-icon">
-              <Icon name={String(icon)} size={22} />
-            </div>
-          </div>
-        ))}
-      </div>
       <div className="dashboard-grid">
         <section className="daily-banner">
           <div>
@@ -86,7 +76,8 @@ export default function Dashboard({
               Continue Training
             </button>
           </div>
-          <img src="/listener.png" alt="" />
+          <SoundRibbon />
+          <img src="/headphones.webp" alt="" />
         </section>
         <section className="surface goal">
           <div className="row-title">
@@ -110,6 +101,19 @@ export default function Dashboard({
             {Math.floor(current.seconds / 60)} of {goal} minutes
           </p>
         </section>
+      </div>
+      <div className="stats-grid">
+        {stats.map(([label, value, icon, tone]) => (
+          <div key={label} className={"tone-" + tone}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+            <div className="tile-icon">
+              <Icon name={String(icon)} size={22} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="dashboard-grid">
         <section className="surface recent">
           <div className="row-title">
             <h2>{recent.length ? "Recent tracks" : "Learning tracks"}</h2>

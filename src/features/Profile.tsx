@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { Settings } from "../api/client";
 import { field, primary, secondary, subtle } from "../design-system/styles";
+import SoundRibbon from "../design-system/SoundRibbon";
 import Avatar from "../design-system/Avatar";
 import Title from "../design-system/Title";
 
@@ -69,6 +70,7 @@ export default function Profile({
       <Title title="Your profile" />
       <div className="profile-layout">
         <section className="surface identity">
+          <SoundRibbon />
           <Avatar name={draft.name || profile.name} avatar={draft.avatar} />
           <h2>{draft.name || profile.name}</h2>
           {draft.username && <p>@{draft.username}</p>}

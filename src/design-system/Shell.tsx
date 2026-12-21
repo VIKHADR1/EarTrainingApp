@@ -55,7 +55,7 @@ export default function Shell({
           <Logo onClick={() => go("landing")} />
 
           <button aria-label="Toggle color theme" onClick={toggle}>
-            <Icon name={theme === "dark" ? "sun" : "moon"} />
+            <Icon key={theme} name={theme === "dark" ? "sun" : "moon"} />
           </button>
           <button aria-label="View profile" onClick={() => go("profile")}>
             <Avatar name={name} avatar={avatar} />

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import PitchCover from "./PitchCover";
+import SoundRibbon from "../design-system/SoundRibbon";
 import Logo from "../design-system/Logo";
 import Icon from "../design-system/Icon";
 import { primary, secondary, subtle } from "../design-system/styles";
@@ -86,7 +88,6 @@ export default function Landing({
     [example, choose] = useState(0),
     [sound, setSound] = useState(""),
     [cookieNoticeDismissed, setCookieNoticeDismissed] = useState(false);
-  const art = useRef<HTMLDivElement>(null);
   const route = () =>
     ["tracks", "guide", "faq", "privacy", "terms", "cookies", "accessibility"].includes(
       location.hash.slice(1),
@@ -147,7 +148,7 @@ export default function Landing({
     setSound(id);
     play(tones);
   }
-  const active = playing && sound === "middle";
+  const active = playing && sound.startsWith("pitch-");
   const Heading = home ? "h2" : "h1";
   return (
     <div className="public-site">
@@ -164,10 +165,15 @@ export default function Landing({
             {pages.map((label, i) => (
               <span key={label}>{link(routes[i], label)}</span>
             ))}
+            {menu && (
+              <button className={primary} onClick={action}>
+                {actionLabel}
+              </button>
+            )}
           </nav>
           <div className="actions">
             <button aria-label="Toggle color theme" className={subtle} onClick={toggle}>
-              <Icon name={theme === "dark" ? "sun" : "moon"} />
+              <Icon key={theme} name={theme === "dark" ? "sun" : "moon"} />
             </button>
             {!signed && (
               <button className={subtle} onClick={() => go("signin")}>
@@ -194,23 +200,27 @@ export default function Landing({
             <div className="wide hero-inner">
               <div className="intro">
                 <h1>
-                  Train your ears.
-                  <br />
-                  <span>Find your sound.</span>
+                  <span>Train your ears.</span> <span>Play by feel.</span>
                 </h1>
                 <p>
-                  Learn to recognize notes, intervals, and chords by ear with short, personalized
-                  music lessons.
+                  Recognize notes, intervals, and chords by ear with short, personalized listening
+                  exercises.
                 </p>
                 <div className="actions">
                   <button className={primary} onClick={action}>
                     {registrationEnabled || signed ? "Start Training" : "Try an exercise"}{" "}
                     <Icon name="arrow" size={18} />
                   </button>
-                  <button className={secondary} onClick={() => go("preview:intervals")}>
-                    <Icon name="play" size={17} />
-                    Try an exercise
-                  </button>
+                  {registrationEnabled || signed ? (
+                    <button className={secondary} onClick={() => go("preview:intervals")}>
+                      <Icon name="play" size={17} />
+                      Try an exercise
+                    </button>
+                  ) : (
+                    <button className={secondary} onClick={() => go("signin")}>
+                      Sign In
+                    </button>
+                  )}
                 </div>
                 {!signed && !registrationEnabled && (
                   <p className="mt-4 max-w-md text-sm text-muted">
@@ -223,57 +233,7 @@ export default function Landing({
                   No instrument needed
                 </div>
               </div>
-              <div
-                ref={art}
-                className={"listening " + (active ? "hearing" : "")}
-                onPointerMove={(e) => {
-                  const box = e.currentTarget.getBoundingClientRect();
-                  e.currentTarget.style.setProperty(
-                    "--px",
-                    ((e.clientX - box.left) / box.width - 0.5) * 22 + "px",
-                  );
-                  e.currentTarget.style.setProperty(
-                    "--py",
-                    ((e.clientY - box.top) / box.height - 0.5) * 18 + "px",
-                  );
-                }}
-                onPointerLeave={() => {
-                  art.current?.style.removeProperty("--px");
-                  art.current?.style.removeProperty("--py");
-                }}
-              >
-                <img
-                  src="/listener.png"
-                  alt="A listener enjoying music through purple headphones"
-                  fetchPriority="high"
-                />
-                <button
-                  className="soundchip"
-                  onClick={() => listen("middle", [[60]])}
-                  aria-label={active ? "Stop playback" : "Play middle C"}
-                >
-                  <span>
-                    <Icon name={active ? "pause" : "play"} size={19} />
-                  </span>
-                  <div>
-                    <b>Middle C</b>
-                    <small>261.63 Hz</small>
-                  </div>
-                  <div className="soundbars">
-                    {Array.from({ length: 23 }, (_, i) => (
-                      <i
-                        key={i}
-                        style={{
-                          height:
-                            6 +
-                            Math.abs(Math.sin(i * 1.9)) * (9 + 20 * Math.sin((i * Math.PI) / 23)),
-                          animationDelay: -i * 0.09 + "s",
-                        }}
-                      />
-                    ))}
-                  </div>
-                </button>
-              </div>
+              <PitchCover active={active} listen={listen} />
             </div>
           </section>
         )}
@@ -297,12 +257,10 @@ export default function Landing({
                 return (
                   <button
                     key={t.id}
-                    className={"tile tone-" + t.id}
+                    className={"tile reveal tone-" + t.id}
                     onClick={() => go("preview:" + t.id)}
                   >
-                    <span className="tile-icon">
-                      <Icon name={t.icon} size={27} />
-                    </span>
+                    <span className="instrument" aria-hidden="true" />
                     <strong>{t.name}</strong>
                     <span>{home ? t.desc : lessons[i]}</span>
                     <span className="tile-play">
@@ -344,7 +302,10 @@ export default function Landing({
                       </button>
                     ))}
                   </div>
-                  <div className="demo-staff" key={example}>
+                  <div
+                    className={"demo-staff " + (playing && sound === "sample" ? "sounding" : "")}
+                    key={example}
+                  >
                     {Array.from({ length: 5 }, (_, i) => (
                       <span aria-hidden="true" key={i} />
                     ))}
@@ -453,9 +414,7 @@ export default function Landing({
         )}
         {page === "privacy" && (
           <section className="legal-page wide zone">
-            <p className="legal-draft">
-              Draft for review · Version 2026-12-21-adult-draft
-            </p>
+            <p className="legal-draft">Draft for review · Version 2026-12-21-adult-draft</p>
             <h1>Privacy Notice</h1>
             <p>
               This draft describes the current Aural app. It is not legal advice. Before launch, the
@@ -515,8 +474,8 @@ export default function Landing({
             </p>
             <h2>Children and legal regions</h2>
             <p>
-              Registration is limited to adults. We ask you to confirm adult status where you
-              live without collecting a birth date. Guest exercises are available without an account.
+              Registration is limited to adults. We ask you to confirm adult status where you live
+              without collecting a birth date. Guest exercises are available without an account.
             </p>
             <p>
               The operator is based in Thailand; the countries where the service will be offered are
@@ -534,9 +493,7 @@ export default function Landing({
         )}
         {page === "terms" && (
           <section className="legal-page wide zone">
-            <p className="legal-draft">
-              Draft for review · Version 2026-12-21-adult-draft
-            </p>
+            <p className="legal-draft">Draft for review · Version 2026-12-21-adult-draft</p>
             <h1>Terms of Use</h1>
             <p>
               These draft terms need review and completion before account registration or public
@@ -551,8 +508,8 @@ export default function Landing({
             </p>
             <h2>Accounts and children</h2>
             <p>
-              You must be an adult where you live to register. Keep your sign-in details secure
-              and provide accurate account information. Child accounts are unavailable.
+              You must be an adult where you live to register. Keep your sign-in details secure and
+              provide accurate account information. Child accounts are unavailable.
             </p>
             <h2>Acceptable use and submitted content</h2>
             <p>
@@ -646,7 +603,8 @@ export default function Landing({
             </p>
           </section>
         )}
-        <section className="endcap">
+        <section className="endcap reveal">
+          <SoundRibbon />
           <h2>Ready to start listening?</h2>
           <button className={primary} onClick={action}>
             {signed
