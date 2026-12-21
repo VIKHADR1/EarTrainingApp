@@ -33,7 +33,7 @@ export default function TrackRows({
             className={"track-row tone-" + t.id}
           >
             <span className="tile-icon" aria-hidden="true">
-              <span className="instrument" />
+              <Icon name={t.icon} className="instrument" size={25} />
             </span>
             <div className="track-heading">
               <h3 className="min-w-[110px] flex-1 font-semibold">{t.name}</h3>

@@ -1042,7 +1042,7 @@
   color: #fff;
 }
 .journey nav button:hover svg {
-  transform: rotate(-10deg) scale(1.12);
+  transform: scale(1.05);
 }
 .journey nav button {
   animation: slide-in 0.5s var(--glide) backwards;
@@ -1112,10 +1112,10 @@
   translate: 0 -50%;
   border-radius: 50%;
   background: var(--tile);
-  transition: rotate 0.4s var(--spring);
+  transition: scale 0.24s var(--glide);
 }
 .stats-grid > div:hover .tile-icon {
-  rotate: 15deg;
+  scale: 1.04;
 }
 [data-theme="dark"] .stats-grid .tile-icon {
   color: color-mix(in srgb, var(--tint), white 52%);
@@ -1157,7 +1157,8 @@
   height: 52px;
 }
 .track-row .instrument {
-  width: 88%;
+  width: 48%;
+  height: auto;
   margin: auto;
 }
 .track-row button {

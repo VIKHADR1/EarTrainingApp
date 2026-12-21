@@ -25,7 +25,7 @@ export default function Turntable() {
           strokeWidth="7"
           strokeLinecap="round"
         />
-        <path d="M163 240q37 29 74 0" stroke="#235bfa" strokeWidth="3" fill="none" />
+        <circle cx="200" cy="200" r="61" stroke="#88baff" fill="none" />
         <circle
           cx="200"
           cy="200"

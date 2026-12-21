@@ -189,13 +189,13 @@ test("pitch player, color theme and reduced motion work together", async ({ page
   await expect(page.getByRole("alert")).toHaveCount(0);
   await button(page, "Toggle color theme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".cans img")).toHaveJSProperty("complete", true);
-  expect(
-    await page.locator(".cans img").evaluate((img: HTMLImageElement) => img.naturalWidth),
-  ).toBeGreaterThan(400);
-  await expect(page.locator(".cans img")).toHaveCSS("animation-iteration-count", "1");
+  await expect(page.locator(".stage-waves svg").first()).toHaveCSS(
+    "animation-iteration-count",
+    "1",
+  );
   await fits(page);
   await page.getByRole("link", { name: "View all tracks" }).click();
   await expect(page.locator(".library .tile")).toHaveCount(7);
+  await expect(page.locator(".library .tile-art svg")).toHaveCount(7);
   await fits(page);
 });

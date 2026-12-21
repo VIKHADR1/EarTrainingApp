@@ -222,18 +222,6 @@ export default function Landing({
               <SoundRibbon />
               <SoundRibbon />
             </div>
-            <div className="floating-art" aria-hidden="true">
-              <span className="tone-notes">
-                <span className="instrument" />
-              </span>
-              <span className="cans">
-                <img src="/headphones.webp" alt="" draggable="false" />
-              </span>
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
             <div className="wide hero-inner">
               <div className="intro">
                 <h1>
@@ -302,7 +290,7 @@ export default function Landing({
                     onClick={() => go("preview:" + t.id)}
                   >
                     <span className="tile-art">
-                      <span className="instrument" aria-hidden="true" />
+                      <Icon name={t.icon} className="instrument" size={28} />
                     </span>
                     <strong>{t.name}</strong>
                     <span>{home ? t.desc : lessons[i]}</span>
