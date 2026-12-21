@@ -454,7 +454,7 @@ export default function Landing({
         {page === "privacy" && (
           <section className="legal-page wide zone">
             <p className="legal-draft">
-              Draft for review · Version 2026-12-20-draft · Not ready for public launch
+              Draft for review · Version 2026-12-21-adult-draft
             </p>
             <h1>Privacy Notice</h1>
             <p>
@@ -515,10 +515,8 @@ export default function Landing({
             </p>
             <h2>Children and legal regions</h2>
             <p>
-              Aural is intended to include children, but this build does not define an age range or
-              provide parent/guardian authorization. New account creation is disabled until those
-              safeguards are finalized. Do not enable child registrations before the age policy,
-              guardian process, and required notices are reviewed by qualified counsel.
+              Registration is limited to adults. We ask you to confirm adult status where you
+              live without collecting a birth date. Guest exercises are available without an account.
             </p>
             <p>
               The operator is based in Thailand; the countries where the service will be offered are
@@ -537,7 +535,7 @@ export default function Landing({
         {page === "terms" && (
           <section className="legal-page wide zone">
             <p className="legal-draft">
-              Draft for review · Version 2026-12-20-draft · Not ready for public launch
+              Draft for review · Version 2026-12-21-adult-draft
             </p>
             <h1>Terms of Use</h1>
             <p>
@@ -553,10 +551,8 @@ export default function Landing({
             </p>
             <h2>Accounts and children</h2>
             <p>
-              Keep sign-in details secure and provide accurate account information. The intended
-              audience may include children, but no age range or parent/guardian authorization
-              process is defined. Registration is disabled until these safeguards are reviewed. Do
-              not enable registration for children until suitable rules and processes are in place.
+              You must be an adult where you live to register. Keep your sign-in details secure
+              and provide accurate account information. Child accounts are unavailable.
             </p>
             <h2>Acceptable use and submitted content</h2>
             <p>

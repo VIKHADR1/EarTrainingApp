@@ -1157,6 +1157,7 @@ export interface components {
             password: string;
             zone?: string;
             acceptedTerms?: boolean;
+            confirmedAdult?: boolean;
         };
         EmailOnly: {
             email: string;

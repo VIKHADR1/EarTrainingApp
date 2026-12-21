@@ -32,7 +32,8 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
   await page.getByLabel("Name").fill("Test player");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("checkbox").check();
+  await page.getByLabel(/I confirm that I am an adult/).check();
+  await page.getByLabel(/I agree to the/).check();
   await button(page, "Create Account").click();
   for (let i = 0; i < 3; i++) await button(page, "Continue").click();
   await button(page, "Start placement").click();

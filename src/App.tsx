@@ -372,6 +372,7 @@ export default function App() {
         name: String(form.get("name") || ""),
         zone,
         acceptedTerms: page === "signup" && form.get("acceptedTerms") === "on",
+        confirmedAdult: page === "signup" && form.get("confirmedAdult") === "on",
       });
       cache.setQueryData(["identity"], identity);
       const saved = identity.settings!;
@@ -459,7 +460,9 @@ export default function App() {
                   : "Reset your password"
             }
           />
-          {page === "signup" && !registrationEnabled ? (
+          {page === "signup" && bootstrap.isPending ? (
+            <p role="status">Checking registration availability…</p>
+          ) : page === "signup" && !registrationEnabled ? (
             <section className="mt-7 space-y-4 border-t border-line pt-6" role="status">
               <p className="font-semibold">New account creation is paused.</p>
               <p className="text-sm text-muted">
@@ -498,6 +501,12 @@ export default function App() {
                 <label className="block text-sm font-semibold">
                   Name
                   <input className={field} name="name" autoComplete="name" required />
+                </label>
+              )}
+              {page === "signup" && (
+                <label className="flex items-start gap-3 text-sm">
+                  <input className="mt-1 h-4 w-4 accent-accent" type="checkbox" name="confirmedAdult" required />
+                  I confirm that I am an adult where I live.
                 </label>
               )}
               {page === "signup" && (

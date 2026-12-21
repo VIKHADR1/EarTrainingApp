@@ -54,7 +54,7 @@ class ApiTest {
         JsonNode register()throws Exception{
             get("bootstrap");
             String cookie=cookies.getCookieStore().getCookies().getFirst().getValue();
-            post("auth/signup",Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test","password",UUID.randomUUID().toString(),"acceptedTerms",true));
+            post("auth/signup",Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test","password",UUID.randomUUID().toString(),"acceptedTerms",true,"confirmedAdult",true));
             assertNotEquals(cookie,cookies.getCookieStore().getCookies().getFirst().getValue());
             return get("bootstrap").get("catalog");
         }
@@ -80,9 +80,13 @@ class ApiTest {
         assertTrue(bootstrap.get("registrationEnabled").asBoolean());
         var body=Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test",
             "password",UUID.randomUUID().toString(),"acceptedTerms",false);
-        browser.send("auth/signup",body,400,null);
+        var missingTerms=new HashMap<>(body);
+        missingTerms.put("confirmedAdult",true);
+        browser.send("auth/signup",missingTerms,400,null);
         var accepted=new HashMap<>(body);
         accepted.put("acceptedTerms",true);
+        browser.send("auth/signup",accepted,400,null);
+        accepted.put("confirmedAdult",true);
         browser.post("auth/signup",accepted);
         var saved=browser.get("bootstrap").get("settings");
         var consent=db.queryForMap("select terms_accepted_at,terms_version,privacy_notice_version from users where email=?",
@@ -153,7 +157,7 @@ class ApiTest {
         String mail=UUID.randomUUID()+"@example.test",password=UUID.randomUUID().toString();
         var a=new Browser();var b=new Browser();
         a.get("bootstrap");
-        a.post("auth/signup",Map.of("name","Account","email",mail,"password",password,"zone","UTC","acceptedTerms",true));
+        a.post("auth/signup",Map.of("name","Account","email",mail,"password",password,"zone","UTC","acceptedTerms",true,"confirmedAdult",true));
         a.get("bootstrap");
         b.get("bootstrap");
         b.send("auth/signin",Map.of("email",mail,"password",UUID.randomUUID()),401,null);
