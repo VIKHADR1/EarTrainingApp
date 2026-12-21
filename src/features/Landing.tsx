@@ -12,7 +12,7 @@ const lessons = [
   "Learn the distances between notes, starting with fifths and octaves. Then try descending and simultaneous pitches.",
   "Start with major and minor triads. Learn to pick out seventh chords and hear which note is in the bass.",
   "Find the home note, follow bass movements, then arrange chords in order using Roman numerals.",
-  "Start with C and G. Learn more notes and wider registers without a reference tone.",
+  "Name C, D, E and G across three octaves without a reference. Level 2 adds F and A.",
   "Compare pitches a few cents apart. As you get more answers right, the difference gets smaller.",
 ];
 const questions = [

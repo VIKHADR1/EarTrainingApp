@@ -90,28 +90,35 @@ public final class Adaptive {
     public static List<Item> block(List<Item> pool, Map<String,State> states, int size, LocalDate day, Rules r, RandomGenerator rng){
         Map<Item,Metrics> metrics=new LinkedHashMap<>();
         for(var item:pool)metrics.put(item,states.getOrDefault(item.code(),new State()).metrics(day,r));
-        var known=pool.stream().filter(i->states.containsKey(i.code())).toList();
-        var fresh=new ArrayList<>(pool.stream().filter(i->!known.contains(i)).toList());
-        var active=known.isEmpty()?pool:known;
-        var warm=active.stream().sorted(Comparator.comparingDouble(i->-metrics.get(i).mastery())).limit(3).toList();
-        var review=active.stream().filter(i->metrics.get(i).mastered()&&metrics.get(i).due()>0)
-            .sorted(Comparator.comparingDouble(i->-metrics.get(i).due())).limit(4).toList();
-        boolean introduce=active.stream().allMatch(i->metrics.get(i).probability()>=r.introduce());
         var out=new ArrayList<Item>();
+        var remaining=new ArrayList<Item>();
         for(int i=0;i<size;i++){
-            int slot=i*20/size;
-            var group=slot<2?warm:slot>=13&&slot<17&&!review.isEmpty()?review:
-                slot>=17&&introduce&&!fresh.isEmpty()?fresh:active;
-            Item previous=out.isEmpty()?null:out.getLast();
-            if(group.size()==1&&group.contains(previous))group=active.size()>1?active:pool;
-            var options=group.stream().filter(item->!item.equals(previous)).toList();
-            if(options.isEmpty())options=pool;
-            double weight=options.stream().mapToDouble(item->metrics.get(item).priority()).sum();
-            double draw=rng.nextDouble()*weight;
+            // Binary judgments need occasional identical labels on different sounds.
+            // Forcing a label change would reveal every answer after the first.
+            boolean binary=pool.size()==2&&size>2;
+            if(binary||remaining.isEmpty())remaining=new ArrayList<>(pool);
+            var options=new ArrayList<>(remaining);
+            if(i>0&&options.size()>1&&(!binary||i>=2&&out.get(i-1).equals(out.get(i-2))))
+                options.remove(out.getLast());
+            if(i>=3&&options.size()>1&&out.get(i-1).equals(out.get(i-3)))
+                options.remove(out.get(i-2));
+            // Break a repeated three-note phrase before its final choice is forced.
+            if(!binary&&i>=4&&options.size()>1&&out.get(i-1).equals(out.get(i-4)))
+                options.remove(out.get(i-3));
+            var weights=new LinkedHashMap<Item,Double>();
+            for(var item:options){
+                var m=metrics.get(item);
+                double weight=m.priority();
+                if(i==0)weight*=1+m.mastery();
+                if(m.mastered())weight*=1+m.due();
+                if(binary)weight/=1+Collections.frequency(out,item);
+                weights.put(item,weight);
+            }
+            double draw=rng.nextDouble()*weights.values().stream().mapToDouble(Double::doubleValue).sum();
             var selected=options.getLast();
-            for(var item:options)if((draw-=metrics.get(item).priority())<=0){selected=item;break;}
+            for(var item:options)if((draw-=weights.get(item))<=0){selected=item;break;}
             out.add(selected);
-            fresh.remove(selected);
+            remaining.remove(selected);
         }
         return out;
     }

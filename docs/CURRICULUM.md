@@ -4,13 +4,13 @@ The executable course is defined by Lesson.options and Lesson.generate. practice
 
 | Track | Sequence |
 | --- | --- |
-| Notes | C major 1/3/5, diatonic, all 12, moving major and minor centers and registers, two to four melody slots following IV–V–I |
+| Notes | C major 1/3/5, add 2/6, diatonic, all 12, moving major and minor centers and registers, two to four melody slots following IV–V–I |
 | Octaves | Octave discrimination, C2 through C6 with middle C, then no reference |
 | Intervals | Ascending M3/P5/P8, complete ascending set, descending, harmonic |
 | Chords | Major/minor, diminished/augmented/suspended, seventh qualities, inversions, open textures |
 | Progressions | Tonic, bass degree, I/IV/V, ii and vi, inversions, mixture and secondary dominants, arpeggiated ii–V–I practice, one listen |
-| Absolute pitch | C/G, add E, add D/A, all naturals, all chromatic classes, wider registers |
-| Fine pitch | Starting distance narrows from 100 to 6 cents. Two correct judgments narrow it further and one miss widens it. The floor is 2 cents. |
+| Absolute pitch | C, D, E and G across three octaves, add F and A, all naturals, chromatic classes, wider registers |
+| Fine pitch | Starting distance narrows from 100 cents at level 1 to 65 at level 2 and 6 at level 12. Two correct judgments narrow it further and one miss widens it. The floor is 2 cents. |
 
 Each track has 12 levels. Unlocks use the latest answers at the current level. Hints and timeouts count as misses. Every slot must be correct for a multi-part answer to count.
 

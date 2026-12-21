@@ -15,6 +15,58 @@ import static org.junit.jupiter.api.Assertions.*;
 import static app.theory.Music.*;
 
 class DomainTest {
+    @Test void variedLessonsEvenWithOnlyTwoFamiliarNotes() throws Exception {
+        var r=rules();
+        var day=LocalDate.of(2026,1,1);
+        var history=Map.of("absolute:C",new State(),"absolute:G",new State());
+        for(int level=1;level<=2;level++)for(String track:Lesson.TRACKS)for(int seed=0;seed<50;seed++){
+            var rng=new Random(seed);
+            var plan=new Plan();
+            plan.levels.put(track,level);
+            plan.build(Plan.Kind.regular,track,history,day,r,rng);
+            var heard=new HashSet<List<List<Double>>>();
+            var answers=new ArrayList<String>();
+            for(int i=0;i<10;i++){
+                var q=plan.question(i,r,rng);
+                String context=track+" level "+level+" seed "+seed+" "+answers;
+                assertTrue(heard.add(q.tones()),context);
+                answers.add(q.target());
+                if(q.choices().size()>2&&i>0)assertNotEquals(answers.get(i-1),q.target(),context);
+                if(q.choices().size()>2&&i>=5)assertNotEquals(answers.subList(i-5,i-2),answers.subList(i-2,i+1),context);
+                if(i>=3)assertFalse(answers.get(i-3).equals(answers.get(i-1))&&answers.get(i-2).equals(q.target()),context);
+                plan.advance(i,q,true,null,r,day,Clock.systemUTC());
+            }
+            assertEquals(Math.min(10,Lesson.options(track,level).size()),new HashSet<>(answers).size());
+        }
+        assertEquals(4,Lesson.options("absolute",1).size());
+        assertEquals(6,Lesson.options("absolute",2).size());
+    }
+    @Test void previewAndRepairStayMixed() throws Exception {
+        var r=rules();
+        var day=LocalDate.of(2026,1,1);
+        var rng=new Random(2026);
+        var patterns=new HashSet<List<Item>>();
+        for(int i=0;i<50;i++){
+            var preview=new Plan();
+            preview.build(Plan.Kind.preview,"absolute",Map.of(),day,r,rng);
+            assertEquals(3,new HashSet<>(preview.items).size());
+            patterns.add(preview.items);
+        }
+        assertTrue(patterns.size()>12);
+        var plan=new Plan();
+        plan.levels.put("notes",2);
+        plan.build(Plan.Kind.regular,"notes",Map.of(),day,r,rng);
+        var state=new State();
+        for(int i=0;i<8;i++)state.update(day,false,"G",2000,r);
+        var heard=new HashSet<List<List<Double>>>();
+        for(int i=0;i<10;i++){
+            var q=plan.question(i,r,rng);
+            assertTrue(heard.add(q.tones()));
+            plan.advance(i,q,false,state,r,day,Clock.systemUTC());
+        }
+        assertEquals(5,new HashSet<>(plan.items).size());
+        assertTrue(new HashSet<>(plan.items.subList(1,7)).size()>2);
+    }
     static Rules rules() throws Exception {
         var p=new Properties();
         try(var in=DomainTest.class.getResourceAsStream("/practice.properties")){p.load(in);}

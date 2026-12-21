@@ -30,8 +30,8 @@ public final class Lesson {
         return switch(track){
             case "notes" -> level==1?List.of("C","E","G"):level==2?List.of("C","D","E","G","A"):
                 level==3?List.of("C","D","E","F","G","A","B"):NOTES;
-            case "absolute" -> level<=6?NATURALS.subList(0,level+1):level<=9?
-                java.util.stream.Stream.concat(NATURALS.stream(),NOTES.stream().filter(n->n.contains("♯")).limit(level-6)).toList():NOTES;
+            case "absolute" -> level<=3?NATURALS.subList(0,level==1?4:level==2?6:7):level<=7?
+                java.util.stream.Stream.concat(NATURALS.stream(),NOTES.stream().filter(n->n.contains("♯")).limit(level-3)).toList():NOTES;
             case "octaves" -> level<=3?List.of("Octave","Other interval"):
                 level==4||level==8?REGISTERS.subList(1,4):level==5||level==9?REGISTERS.subList(0,4):REGISTERS;
             case "intervals" -> List.of("Perfect fifth","Octave","Major third","Minor third","Perfect fourth","Major second",
@@ -78,6 +78,9 @@ public final class Lesson {
     }
     private static List<Double> group(List<Integer> notes){return notes.stream().map(Integer::doubleValue).toList();}
     public Problem generate(Item item,int level,int ladder,boolean repair,int cents){
+        return generate(item,level,ladder,repair,cents,false);
+    }
+    Problem generate(Item item,int level,int ladder,boolean repair,int cents,boolean benchmark){
         String track=item.track(),target=item.target();
         List<String> choices=options(track,level);
         if(!choices.contains(target))target=pick(choices);
@@ -97,7 +100,7 @@ public final class Lesson {
                 prompt="What note do you hear?";
                 hint="Picture the note on your instrument before singing it.";
                 keyName="";
-                int register=level>=11?random.nextInt(4,level==11?6:7)*12:60;
+                int register=benchmark?60:12*random.nextInt(level>=9?3:4,level>=11?8:7);
                 for(String s:choices)examples.put(s,List.of((double)register+NOTES.indexOf(s)));
                 replays=0;
                 deadline=Math.max(rules.minimumDeadline(),rules.deadline()-(level-1)*rules.deadlineStep());
@@ -109,7 +112,9 @@ public final class Lesson {
                 int[] scale=minor?AEOLIAN:IONIAN;
                 prompt="Which "+(level>=9?"notes":"note")+" do you hear in "+keyName+(minor?" minor?":" major?");
                 hint="Hum the last chord’s root, then sing up the scale to the melody.";
-                for(String chord:List.of("IV","V","I")){
+                var cadence=pick(List.of(List.of("IV","V","I"),List.of("V","I"),
+                    List.of("IV","I"),List.of("I","IV","V","I")));
+                for(String chord:cadence){
                     var f=FUNCTIONS.get(chord);
                     tones.add(group(voice(root+f.shift(),minor&&!chord.equals("V")?1:0,0)));
                 }
@@ -130,7 +135,10 @@ public final class Lesson {
                 if(level>=9){
                     expected.add(answer);
                     int n=level==12?random.nextInt(2,5):level-7;
-                    while(expected.size()<n)expected.add(pick(choices));
+                    while(expected.size()<n){
+                        String next=pick(choices);
+                        if(!next.equals(expected.getLast()))expected.add(next);
+                    }
                 }
             }
             case "octaves" -> {
@@ -140,7 +148,7 @@ public final class Lesson {
                     tones.add(List.of((double)root));
                     int direction=random.nextBoolean()?1:-1;
                     examples.put("Octave",List.of((double)root+direction*12));
-                    examples.put("Other interval",List.of((double)root+direction*(level==1?7:level==2?pick(List.of(5,7,10)):pick(List.of(10,11,13)))));
+                    examples.put("Other interval",List.of((double)root+direction*(level==1?7:level==2?pick(List.of(9,10,14)):pick(List.of(10,11,13)))));
                 }else{
                     prompt=level<8?"Which C follows middle C?":"Which register is this C in?";
                     hint="C2 has a low, resonant sound. C6 sounds light and high.";
@@ -175,7 +183,8 @@ public final class Lesson {
                 hint="Hum the bass of each chord, then sing the note that feels like home.";
                 if(level<=2){
                     prompt="Which note feels like home?";
-                    tones.addAll(lead(List.of("IV","V"),NOTES.indexOf(answer),0).stream().map(Lesson::group).toList());
+                    var cadence=pick(List.of(List.of("IV","V"),List.of("V"),List.of("IV"),List.of("I","IV","V")));
+                    tones.addAll(lead(cadence,NOTES.indexOf(answer),0).stream().map(Lesson::group).toList());
                     for(String s:choices)examples.put(s,group(lead(List.of("I"),NOTES.indexOf(s),0).getFirst()));
                     keyName=MAJOR.get(NOTES.indexOf(answer));
                 }else if(level<=4){

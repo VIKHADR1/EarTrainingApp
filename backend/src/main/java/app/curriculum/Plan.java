@@ -15,6 +15,7 @@ public class Plan {
     public List<Item> items=new ArrayList<>();
     public Set<String> repaired=new HashSet<>();
     public Set<Integer> contrasts=new HashSet<>();
+    public Set<String> heard=new HashSet<>();
     public Map<String,Integer> levels=new HashMap<>(), ladder=new HashMap<>();
     public Map<String,List<Boolean>> performance=new HashMap<>();
     public int cents=100, consecutive, reversals, direction;
@@ -24,7 +25,7 @@ public class Plan {
 
     public void build(Kind mode,String track,Map<String,State> states,LocalDate day,Rules rules,RandomGenerator rng){
         kind=mode;
-        cents=Math.max(6,100-9*(levels.getOrDefault("fine",1)-1));
+        cents=new int[]{0,100,65,55,45,35,28,22,18,14,10,8,6}[levels.getOrDefault("fine",1)];
         if(mode==Kind.benchmark){
             levels.put("absolute",10);
             for(String note:Lesson.options("absolute",10))items.add(new Item("absolute",note));
@@ -69,20 +70,30 @@ public class Plan {
     }
     public Problem question(int index,Rules r,RandomGenerator rng){
         var item=items.get(index);
-        return new Lesson(rng,r).generate(item,levels.getOrDefault(item.track(),1),ladder.getOrDefault(item.track(),0),contrasts.contains(index),cents);
+        var lesson=new Lesson(rng,r);
+        Problem p;
+        int level=levels.getOrDefault(item.track(),1);
+        if(kind==Kind.placement&&level==2){
+            String track=item.track();
+            var unlocked=options(track,2).stream().filter(x->!options(track,1).contains(x)).toList();
+            if(!unlocked.isEmpty())item=new Item(track,unlocked.get(rng.nextInt(unlocked.size())));
+        }
+        // Register identification has only one possible recording per answer.
+        int attempts=item.track().equals("octaves")&&level>=4?1:40;
+        do {
+            p=lesson.generate(item,level,ladder.getOrDefault(item.track(),0),contrasts.contains(index),cents,kind==Kind.benchmark);
+        } while(--attempts>0&&heard.contains(p.track()+p.tones()));
+        return p;
     }
     public void advance(int index,Problem p,boolean correct,State state,Rules rules,LocalDate date,Clock clock){
         String track=p.track();
+        heard.add(track+p.tones());
         int next=index+1;
         if(kind==Kind.placement){
             // Two questions per skill. The second probes a harder example after a hit.
             if(index%2==0){
                 placementHits=correct?1:0;
-                if(correct){
-                    levels.put(track,2);
-                    var pool=options(track,2);
-                    items.set(next,new Item(track,pool.stream().filter(x->!x.equals(p.target())).findFirst().orElseThrow()));
-                }
+                if(correct)levels.put(track,2);
             }else levels.put(track,1+placementHits+(correct?1:0));
         }else if(kind!=Kind.preview&&kind!=Kind.benchmark){
             var last=performance.computeIfAbsent(track,k->new ArrayList<>());
@@ -110,18 +121,31 @@ public class Plan {
                     var options=options(track,p.level());
                     String other=state.confusion();
                     if(!options.contains(other)||other.equals(item.target()))other=options.get((options.indexOf(item.target())+1)%options.size());
+                    // Bring the confused sound forward, keeping the intervening examples mixed.
+                    schedule(next,new Item(track,other));
                     for(int i=0;i<rules.contrasts()&&next+i<items.size();i++){
-                        items.set(next+i,i%2==0?new Item(track,other):item);
                         contrasts.add(next+i);
                     }
                 }
                 if(!correct){
                     int retry=index+rules.lag();
-                    if(retry<items.size()&&(kind!=Kind.daily||items.get(retry).track().equals(track))&&!contrasts.contains(retry)&&!items.get(retry-1).equals(item)
-                        &&(retry+1>=items.size()||!items.get(retry+1).equals(item)))items.set(retry,item);
+                    if(retry<items.size()&&kind!=Kind.daily&&!contrasts.contains(retry))schedule(retry,item);
                 }
             }
         }
         finished=next>=items.size();
+    }
+    private void schedule(int slot,Item target){
+        for(int i=slot;i<items.size();i++){
+            if(!items.get(i).equals(target))continue;
+            Collections.swap(items,slot,i);
+            boolean valid=true;
+            for(int j=slot;j<items.size();j++){
+                if(items.get(j).equals(items.get(j-1))||
+                    j>=3&&items.get(j).equals(items.get(j-2))&&items.get(j-1).equals(items.get(j-3)))valid=false;
+            }
+            if(valid)return;
+            Collections.swap(items,slot,i);
+        }
     }
 }
