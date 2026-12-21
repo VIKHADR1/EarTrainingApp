@@ -1,4 +1,4 @@
-import * as Tone from "tone";
+import type * as Tone from "./engine";
 import samples from "./samples.json";
 import { guitarShape } from "./guitar";
 
@@ -8,8 +8,13 @@ let active: Tone.Sampler | undefined;
 let epoch = 0;
 let drums: Tone.MembraneSynth | undefined;
 
+let engine: typeof Tone | undefined;
+async function loadEngine() {
+  return (engine ??= await import("./engine"));
+}
 export function unlock() {
-  return Tone.start();
+  // Start synchronously during the tap when the exercise has preloaded.
+  return engine ? engine.start() : loadEngine().then((audio) => audio.start());
 }
 export function stop() {
   epoch++;
@@ -30,6 +35,7 @@ export function preload(instrument: string) {
   return loading;
 }
 async function load(instrument: string) {
+  const Tone = await loadEngine();
   const bank = samples[instrument as keyof typeof samples];
   const buffers: Record<number, AudioBuffer> = {};
   await Promise.all(
@@ -61,6 +67,7 @@ export async function sound(sequence: number[][], instrument: string, options: P
   stop();
   const id = epoch;
   await unlock();
+  const Tone = await loadEngine();
   const buffers = await preload(instrument);
   if (id !== epoch) return 0;
   const sampler = new Tone.Sampler({ urls: buffers, release: 0.09 }).toDestination();
