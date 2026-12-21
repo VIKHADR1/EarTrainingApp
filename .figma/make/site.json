@@ -1,4 +1,5 @@
 {
+  "icons": { "icon": "/aural.svg" },
   "title": "Aural • Interactive Ear Training",
   "description": "Build musical listening skills with focused ear-training exercises in notes, intervals, chords, progressions, and absolute pitch, with personalized practice and progress tracking.",
   "robots": {
