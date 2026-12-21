@@ -514,48 +514,6 @@ export default function App() {
                     <input className={field} name="name" autoComplete="name" required />
                   </label>
                 )}
-                {page === "signup" && (
-                  <label className="flex items-start gap-3 text-sm">
-                    <input
-                      className="mt-1 h-4 w-4 accent-accent"
-                      type="checkbox"
-                      name="confirmedAdult"
-                      required
-                    />
-                    I confirm that I am an adult where I live.
-                  </label>
-                )}
-                {page === "signup" && (
-                  <label className="flex items-start gap-3 text-sm">
-                    <input
-                      className="mt-1 h-4 w-4 accent-accent"
-                      type="checkbox"
-                      name="acceptedTerms"
-                      required
-                    />
-                    <span>
-                      I agree to the{" "}
-                      <a
-                        className="text-accent underline"
-                        href="/#terms"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Terms of Use
-                      </a>{" "}
-                      and acknowledge the{" "}
-                      <a
-                        className="text-accent underline"
-                        href="/#privacy"
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Privacy Notice
-                      </a>
-                      .
-                    </span>
-                  </label>
-                )}
                 {page !== "reset" && (
                   <label className="block text-sm font-semibold">
                     Email
@@ -596,6 +554,57 @@ export default function App() {
                   <p className="rounded-lg bg-wash p-3 text-sm" role="status">
                     {notice}
                   </p>
+                )}
+                {page === "signup" && (
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      className="mt-1 h-4 w-4 accent-accent"
+                      type="checkbox"
+                      name="confirmedAdult"
+                      required
+                    />
+                    I confirm that I am an adult where I live.
+                  </label>
+                )}
+                {page === "signup" && (
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      className="mt-1 h-4 w-4 accent-accent"
+                      type="checkbox"
+                      name="acceptedTerms"
+                      required
+                    />
+                    <span>
+                      I agree to the{" "}
+                      <a
+                        className="text-accent underline"
+                        href="/#terms"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Terms of Use
+                      </a>
+                      , acknowledge the{" "}
+                      <a
+                        className="text-accent underline"
+                        href="/#privacy"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Privacy Notice
+                      </a>
+                      , and accept the{" "}
+                      <a
+                        className="text-accent underline"
+                        href="/#cookies"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        essential sign-in cookie
+                      </a>
+                      .
+                    </span>
+                  </label>
                 )}
                 <button
                   className={`${primary} w-full`}
