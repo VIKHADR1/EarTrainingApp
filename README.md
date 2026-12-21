@@ -1,34 +1,150 @@
 # Aural
 
-A React ear trainer with server-graded lessons, personal progress and five self-hosted instrument sounds.
+Aural is a browser-based ear-training app for learning to recognize notes, intervals, chords, and musical patterns. It combines guided lessons and adaptive practice with account-based progress tracking. The frontend and API are deployed on Render; PostgreSQL is hosted separately on Neon.
 
-On the prepared Windows checkout you can restart the local services with `./scripts/start-local.ps1` and open [Aural locally](http://127.0.0.1:8443). This uses the existing local database under .cache/pgdev and the packaged API under backend/target. Keep .cache/pgdev and .cache/dbsecret private and back up the database before removing any local state. For a new checkout use the instructions below.
+## What you can do
 
-New account registration is disabled by default while child age and parent/guardian safeguards and the draft legal notices are unresolved. Existing accounts can still sign in, and visitors can try the public preview. Do not enable `AURAL_SIGNUP_ENABLED` until the operator details, intended regions, child safeguards, and policies have been reviewed. When enabling it, set `AURAL_TERMS_VERSION` and `AURAL_PRIVACY_VERSION` to the final document versions.
+- Explore seven ear-training tracks, each with 12 progressive levels.
+- Try a three-question preview without creating an account.
+- Follow daily practice, placement, regular lessons, and targeted review.
+- Build skills in notes, octaves, intervals, chords, progressions, absolute pitch, and fine-pitch discrimination.
+- Review accuracy, practice streaks, skill mastery, and answer history.
+- Listen to answer comparisons and use optional hints.
+- Choose from five locally bundled instrument sounds, with tempo, volume, and display preferences.
+- Practice with keyboard shortcuts: **Space** to play, **1–9** to choose, **Backspace** to remove an answer, and **Enter** to submit or continue.
 
-## Run on a clean checkout
+Audio plays in your browser. The app does not require an external audio service.
 
-Install Docker with Compose v2. Fetch the audio with `git lfs pull` if the WAV files are Git LFS pointers. Alternatively, use Node 22 and run `node scripts/samples.mjs` to regenerate the samples and their manifest before building. Run these commands from the repository root in PowerShell. Create the local environment file once and keep the password with the database volume.
+## Deployment
+
+The production deployment uses a single Docker-based Render web service and a Neon PostgreSQL database. The repository includes a Render Blueprint at [`render.yaml`](render.yaml). The Render container builds the Vite frontend and Spring Boot API, then serves the frontend and proxies `/api/*` to the API through Caddy.
+
+### Configure Render and Neon
+
+1. Create or select a Neon project and database. Copy its connection details from the Neon dashboard.
+2. In Render, create a Blueprint deployment from this repository, or configure a Docker web service with `Dockerfile.render` as its Dockerfile.
+3. Add these environment variables to the Render service. Use Render's secret fields for credentials:
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | Neon JDBC URL, for example `jdbc:postgresql://<host>/<database>?sslmode=require` |
+   | `DATABASE_USER` | Database user from Neon |
+   | `DATABASE_PASSWORD` | Database password from Neon |
+
+   Use the exact host, database name, user, and password shown by Neon. Keep the JDBC URL and credentials private; do not put real values in source control or this README.
+
+4. Deploy the service. `render-start.sh` uses Render's `PORT` and `RENDER_EXTERNAL_URL`; the health check is `/api/v1/health`. Flyway applies schema migrations when the API starts.
+5. After deployment, open the Render service URL and confirm that `/api/v1/health` returns a successful response and that the app can connect to Neon.
+
+The checked-in Blueprint currently selects Render's `free` plan in the Singapore region. Review the selected plan, region, availability, resource limits, and Neon plan against your reliability and data-retention needs before relying on the service for production workloads.
+
+### Accounts, email, and public launch
+
+Account registration is **disabled by default**. Visitors can use the preview; existing users can sign in. The application currently reports that registration is paused while child privacy and safety safeguards are finalized. Do not set `AURAL_SIGNUP_ENABLED=true` for a public launch until the operator has reviewed and finalized the applicable safeguards, Terms of Use, Privacy Notice, and intended regions. Registration is restricted to adults.
+
+When registration is approved, configure:
+
+| Variable | Purpose |
+| --- | --- |
+| `AURAL_SIGNUP_ENABLED` | Set to `true` to enable registration |
+| `AURAL_TERMS_VERSION` | Version identifier for the finalized Terms of Use |
+| `AURAL_PRIVACY_VERSION` | Version identifier for the finalized Privacy Notice |
+
+The application defaults the terms and privacy version identifiers to draft values. Set them to the versions of the finalized notices before enabling registration.
+
+Password recovery requires an SMTP provider. Configure the Spring Mail variables (`SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, and `SPRING_MAIL_PASSWORD`) and `MAIL_FROM` with values from your provider. Verify delivery and reset links using a controlled mailbox. Without mail configuration, password recovery is unavailable.
+
+### Operations and security
+
+- Keep the Neon database private and restrict access to the application where your provider setup permits.
+- Use Render's encrypted environment variables for database and SMTP credentials. Never commit secrets or paste them into issues or logs.
+- Check Render application logs and `/api/v1/health` after deployments and configuration changes.
+- Back up the Neon database using a method supported by your Neon plan, and periodically test a restore. See [deployment and recovery](docs/DEPLOY.md) for the repository's database backup and restore workflow.
+- Review [security boundaries](docs/SECURITY.md) and [deployment and recovery](docs/DEPLOY.md) before changing public exposure or account settings.
+
+The API uses CSRF protection, secure HttpOnly session cookies, authentication throttling, and account-scoped practice data. These controls do not replace operational backups, policy review, or provider-level security configuration.
+
+## Run locally
+
+### Docker Compose
+
+The simplest clean-checkout setup uses Docker Compose v2. From the repository root, create a local database password and start the services:
 
 ```powershell
-if (!(Test-Path .env)) { "DATABASE_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content -Encoding ascii .env }
+if (!(Test-Path .env)) {
+  "DATABASE_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content -Encoding ascii .env
+}
 docker compose up --build
 ```
 
-In a POSIX shell use `test -f .env || printf 'DATABASE_PASSWORD=%s\n' "$(openssl rand -hex 32)" > .env` before the same Compose command.
+Open [http://localhost:8443](http://localhost:8443). Keep `.env` private and do not commit it. The Compose setup runs PostgreSQL locally and does not use your Neon database.
 
-Open [Aural](http://localhost:8443). Use **Try an exercise** for the public preview, or sign in with an existing account. Once legal and child-safety review is complete, the operator can enable registration with `AURAL_SIGNUP_ENABLED=true`. New accounts must accept the Terms of Use and acknowledge the Privacy Notice. **Continue Training** starts or resumes today's plan. **Tracks** opens free practice. Press Play, choose an answer and submit after playback ends. Keys 1–9 select options, Backspace removes a slot, Space starts playback and Enter submits when a button does not have focus. The instrument switch affects only this browser. Save profile, display and audio preferences in Settings.
+If the files in `public/samples` are Git LFS pointers, install Git LFS and run `git lfs pull`. Alternatively, regenerate the original audio bank and manifest with `node scripts/samples.mjs`.
 
-The practice API lives at `/api/v1`. Check `/api/v1/health` before signing in. Email recovery requires an SMTP provider. See [deployment and backups](docs/DEPLOY.md) before exposing the app publicly.
+### Run the frontend and API separately
 
-## Develop without containers
+For local development without the Compose application stack, install Node.js 22, pnpm 10.34.3, JDK 25, Maven 3.9, and PostgreSQL 18. Create a local database named `aural`, owned by `aural`, and set `DATABASE_PASSWORD` in your shell. `DATABASE_URL` defaults to `jdbc:postgresql://localhost:5432/aural`.
 
-Use Node 22.18+, pnpm 10.34.3, JDK 25, Maven 3.9 and PostgreSQL 18. Provision a local database named aural owned by aural. Set DATABASE_PASSWORD in the shell. DATABASE_URL defaults to jdbc:postgresql://localhost:5432/aural. Set COOKIE_SECURE=false for local HTTP only. Run `mvn -f backend/pom.xml spring-boot:run`. Flyway migrates the schema at startup. In a second terminal run `corepack pnpm@10.34.3 install --frozen-lockfile` and `corepack pnpm@10.34.3 dev`. Vite proxies /api to port 8080. Use API_ORIGIN to select a different API. The static frontend needs the same-origin API. Registration remains closed unless the operator explicitly sets `AURAL_SIGNUP_ENABLED=true`.
+In one terminal, start the API:
 
-## Verify
+```powershell
+$env:DATABASE_PASSWORD = "your-local-database-password"
+mvn -f backend/pom.xml spring-boot:run
+```
 
-Install the JS dependencies and Playwright Chromium (`pnpm exec playwright install chromium`) or set BROWSER_CHANNEL=chrome to use Chrome. Run **pnpm verify**. This compares the OpenAPI client with its contract, lints, type-checks, runs Vitest, builds the UI, runs Maven verification and exercises both viewport sizes. By default the Java tests require Testcontainers and the browser tests use a dedicated Compose project on ports 18443 and 18444. The runner removes that temporary project's volumes.
+In another terminal, install frontend dependencies and start Vite:
 
-For a local PostgreSQL run set TEST_DATABASE_URL to a dedicated JDBC database ending in _test, with DATABASE_USER and DATABASE_PASSWORD for that database. This path runs the same HTTP tests, a temporary API on 18080 and a Vite preview on 18443. It creates test records. Never point it at real practice data.
+```powershell
+corepack pnpm@10.34.3 install --frozen-lockfile
+corepack pnpm@10.34.3 dev
+```
 
-Use `pnpm api` after editing backend/openapi.yaml and `node scripts/samples.mjs` to rebuild original audio samples. See [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md) and [verification](docs/PROGRESS.md).
+Vite proxies `/api` to the API on port 8080. Set `API_ORIGIN` if your API runs elsewhere. For local HTTP, set `COOKIE_SECURE=false`; do not use that setting for a public HTTPS deployment. Registration remains disabled unless deliberately enabled in the local environment.
+
+On a prepared Windows checkout, `.\scripts\start-local.ps1` starts the local PostgreSQL instance and application services. It requires the existing local build and database files.
+
+## Development and verification
+
+Install dependencies with `corepack pnpm@10.34.3 install --frozen-lockfile`. Available scripts:
+
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | Start the Vite development server |
+| `pnpm build` | Build the frontend for production |
+| `pnpm lint` | Lint source and browser tests |
+| `pnpm typecheck` | Run the TypeScript compiler without emitting files |
+| `pnpm test` | Run the Vitest unit tests |
+| `pnpm e2e` | Run the Playwright browser tests |
+| `pnpm api` | Regenerate TypeScript types from the OpenAPI contract |
+| `pnpm verify` | Run the repository's combined verification workflow |
+
+For browser tests, install Playwright Chromium with `pnpm exec playwright install chromium`, or set `BROWSER_CHANNEL=chrome` to use an installed Chrome browser. The default `pnpm verify` workflow uses Testcontainers and browser test services; Docker must be available.
+
+Alternatively, run the API HTTP tests against a dedicated local PostgreSQL database by setting `TEST_DATABASE_URL` to a JDBC URL whose database name ends in `_test`, and setting `DATABASE_USER` and `DATABASE_PASSWORD` for that database. Tests create records; never point this variable at production or personal practice data.
+
+## Project structure
+
+```text
+src/                         React application, API client, audio, and tests
+backend/src/main/java/       Spring Boot API and practice engine
+backend/src/main/resources/  Application configuration and Flyway migrations
+backend/openapi.yaml         HTTP API contract
+public/samples/              Original browser-playback audio
+scripts/                     Local tooling, audio generation, and verification
+docs/                        Architecture, curriculum, security, and operations
+```
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Curriculum](docs/CURRICULUM.md)
+- [Algorithm](docs/ALGORITHM.md)
+- [Security](docs/SECURITY.md)
+- [Deployment and recovery](docs/DEPLOY.md)
+- [Design system](docs/DESIGN_SYSTEM.md)
+- [Audio and asset licenses](docs/LICENSES.md)
+- [Project specification](docs/SPEC.md)
+
+## License and assets
+
+The repository includes original synthesized audio; see [audio provenance and licenses](docs/LICENSES.md) for details. That document also identifies bundled assets whose attribution and licensing should be confirmed before public release. Review all asset and dependency licensing terms before redistributing the application.
