@@ -119,7 +119,7 @@ export default function ProgressPage({ data }: { data?: Progress }) {
           <Mistakes results={results} />
         </section>
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="trends grid gap-5 lg:grid-cols-2">
         <section>
           <h2>Response time</h2>
           <p>Daily average · Last 7 days</p>

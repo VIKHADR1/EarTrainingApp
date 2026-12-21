@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import PitchCover from "./PitchCover";
+import PitchCover, { type Audition } from "./PitchCover";
 import SoundRibbon from "../design-system/SoundRibbon";
 import Logo from "../design-system/Logo";
 import Icon from "../design-system/Icon";
@@ -64,7 +64,8 @@ type Props = {
   signed: boolean;
   theme: string;
   toggle: () => void;
-  play: (tones: number[][]) => void;
+  initialVolume: number;
+  play: (tones: number[][], voice?: Audition) => void;
   stop: () => void;
   playing: boolean;
   go: (page: string) => void;
@@ -77,6 +78,7 @@ export default function Landing({
   theme,
   toggle,
   play,
+  initialVolume,
   stop,
   playing,
   go,
@@ -196,15 +198,50 @@ export default function Landing({
       </header>
       <main id="main-content" key={page} className="page-enter">
         {home && (
-          <section className="hero">
+          <section
+            className={"hero " + (active ? "resonating" : "")}
+            onPointerMove={(e) => {
+              if (e.pointerType === "mouse") {
+                const box = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty(
+                  "--mx",
+                  ((e.clientX - box.left) / box.width - 0.5) * 36 + "px",
+                );
+                e.currentTarget.style.setProperty(
+                  "--my",
+                  ((e.clientY - box.top) / box.height - 0.5) * 28 + "px",
+                );
+              }
+            }}
+            onPointerLeave={(e) => {
+              e.currentTarget.style.removeProperty("--mx");
+              e.currentTarget.style.removeProperty("--my");
+            }}
+          >
+            <div className="stage-waves" aria-hidden="true">
+              <SoundRibbon />
+              <SoundRibbon />
+            </div>
+            <div className="floating-art" aria-hidden="true">
+              <span className="tone-notes">
+                <span className="instrument" />
+              </span>
+              <span className="cans">
+                <img src="/headphones.webp" alt="" draggable="false" />
+              </span>
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
             <div className="wide hero-inner">
               <div className="intro">
                 <h1>
-                  <span>Train your ears.</span> <span>Play by feel.</span>
+                  <span>Train your ear.</span> <em>Play better.</em>
                 </h1>
                 <p>
-                  Recognize notes, intervals, and chords by ear with short, personalized listening
-                  exercises.
+                  Learn to recognize notes, intervals, and chords with a few minutes of listening
+                  practice each day.
                 </p>
                 <div className="actions">
                   <button className={primary} onClick={action}>
@@ -228,29 +265,33 @@ export default function Landing({
                     You can try a lesson without an account.
                   </p>
                 )}
-                <div className="quick">
-                  <Icon name="head" size={17} />
-                  No instrument needed
-                </div>
               </div>
-              <PitchCover active={active} listen={listen} />
+              <PitchCover
+                active={active}
+                initialVolume={initialVolume}
+                stop={stop}
+                play={(midi, voice) => {
+                  setSound("pitch-" + midi);
+                  play([[midi]], voice);
+                }}
+              />
             </div>
           </section>
         )}
         {(home || page === "tracks") && (
           <section className="wide zone catalog">
             <div className="zone-title">
-              <Heading>{home ? "What you’ll train" : "Explore the tracks"}</Heading>
+              <Heading>{home ? "Training tracks" : "Explore the tracks"}</Heading>
               {home && (
                 <div>
                   {link("tracks", "View all tracks")}
                   <Icon name="arrow" size={17} />
                 </div>
               )}
+              {!home && (
+                <p>Each track has 12 levels. Choose any skill for a three-question preview.</p>
+              )}
             </div>
-            {!home && (
-              <p>Each track has 12 levels. Choose any skill for a three-question preview.</p>
-            )}
             <div className={"tiles " + (!home ? "library" : "")}>
               {(home ? [0, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6]).map((i) => {
                 const t = tracks[i];
@@ -260,12 +301,14 @@ export default function Landing({
                     className={"tile reveal tone-" + t.id}
                     onClick={() => go("preview:" + t.id)}
                   >
-                    <span className="instrument" aria-hidden="true" />
+                    <span className="tile-art">
+                      <span className="instrument" aria-hidden="true" />
+                    </span>
                     <strong>{t.name}</strong>
                     <span>{home ? t.desc : lessons[i]}</span>
                     <span className="tile-play">
                       <Icon name="play" size={14} />
-                      {!home && "Try this track"}
+                      <span>Try this track</span>
                     </span>
                   </button>
                 );
@@ -327,78 +370,82 @@ export default function Landing({
                 </div>
               </div>
             </section>
-            <section className="wide zone reveal steps">
-              <h2>Inside a lesson</h2>
-              {about.map(([title, description, icon]) => (
-                <article key={title}>
-                  <Icon name={icon} size={25} />
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </article>
-              ))}
-            </section>
-            <section className="plan-section reveal">
-              <div className="wide duo">
-                <div className="plan-score">
-                  {[
-                    ["Pitch memory", 2],
-                    ["Notes, octaves & intervals", 5],
-                    ["Chords & progressions", 5],
-                  ].map(([title, n]) => (
-                    <div key={title}>
-                      <strong>{title}</strong>
-                      <span>{n} questions</span>
+            {!home && (
+              <>
+                <section className="wide zone reveal steps">
+                  <h2>Inside a lesson</h2>
+                  {about.map(([title, description, icon]) => (
+                    <article key={title}>
+                      <Icon name={icon} size={25} />
+                      <h3>{title}</h3>
+                      <p>{description}</p>
+                    </article>
+                  ))}
+                </section>
+                <section className="plan-section reveal">
+                  <div className="wide duo">
+                    <div className="plan-score">
+                      {[
+                        ["Pitch memory", 2],
+                        ["Notes, octaves & intervals", 5],
+                        ["Chords & progressions", 5],
+                      ].map(([title, n]) => (
+                        <div key={title}>
+                          <strong>{title}</strong>
+                          <span>{n} questions</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <div>
-                  <h2>Your daily practice</h2>
-                  <p>
-                    Start with pitch memory while your ears are fresh. Then work through two sets of
-                    five questions chosen from your listening history.
-                  </p>
-                </div>
-              </div>
-            </section>
-            <section className="wide zone duo reveal">
-              <div>
-                <h2>Build up to level 12</h2>
-                <p>
-                  Get six of your last ten answers right to move past level 1. At level 5, aim for
-                  16 out of 20 across two practice days.
-                </p>
-              </div>
-              <div className="stairs" aria-hidden="true">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <i key={i} style={{ height: 28 + i * 11, transitionDelay: i * 45 + "ms" }}>
-                    {i + 1}
-                  </i>
-                ))}
-              </div>
-            </section>
-            <section className="review-band reveal">
-              <div className="wide duo">
-                <div>
-                  <h2>Replay a tricky pair</h2>
-                  <p>
-                    Confusing major and minor chords? Play them back to back. Listen for the middle
-                    note moving down one semitone.
-                  </p>
-                </div>
-                <div className="actions">
-                  {["C major", "C minor"].map((label, i) => (
-                    <button
-                      key={label}
-                      onClick={() => listen(label, [[60, 64 - i, 67]])}
-                      className={secondary}
-                    >
-                      <Icon name={playing && sound === label ? "pause" : "play"} size={16} />
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </section>
+                    <div>
+                      <h2>Your daily practice</h2>
+                      <p>
+                        Start with pitch memory while your ears are fresh. Then work through two
+                        sets of five questions chosen from your listening history.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+                <section className="wide zone duo reveal">
+                  <div>
+                    <h2>Build up to level 12</h2>
+                    <p>
+                      Get six of your last ten answers right to move past level 1. At level 5, aim
+                      for 16 out of 20 across two practice days.
+                    </p>
+                  </div>
+                  <div className="stairs" aria-hidden="true">
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <i key={i} style={{ height: 28 + i * 11, transitionDelay: i * 45 + "ms" }}>
+                        {i + 1}
+                      </i>
+                    ))}
+                  </div>
+                </section>
+                <section className="review-band reveal">
+                  <div className="wide duo">
+                    <div>
+                      <h2>Replay a tricky pair</h2>
+                      <p>
+                        Confusing major and minor chords? Play them back to back. Listen for the
+                        middle note moving down one semitone.
+                      </p>
+                    </div>
+                    <div className="actions">
+                      {["C major", "C minor"].map((label, i) => (
+                        <button
+                          key={label}
+                          onClick={() => listen(label, [[60, 64 - i, 67]])}
+                          className={secondary}
+                        >
+                          <Icon name={playing && sound === label ? "pause" : "play"} size={16} />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              </>
+            )}
           </>
         )}
         {(home || page === "faq") && (

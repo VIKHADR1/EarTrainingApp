@@ -98,11 +98,8 @@ export default function Profile({
             </button>
           )}
           <small>
-            JPG, PNG or WebP · Up to 8 MB
-            <br />
-            Cropped to the center when uploaded.
-            <br />
-            Upload only an image you own or have permission to use.
+            JPG, PNG or WebP up to 8 MB. Photos are cropped to the center. Upload only an image you
+            own or have permission to use.
           </small>
           {error && <p role="alert">{error}</p>}
         </section>

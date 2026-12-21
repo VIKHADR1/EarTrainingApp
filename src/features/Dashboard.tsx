@@ -2,7 +2,7 @@ import type { Kind, Progress } from "../api/client";
 import { tracks } from "./tracks";
 import { acc, streak, latestTracks, getDay } from "./stats";
 import TrackRows from "./TrackRows";
-import SoundRibbon from "../design-system/SoundRibbon";
+import Turntable from "../design-system/Turntable";
 import Icon from "../design-system/Icon";
 import { primary } from "../design-system/styles";
 
@@ -76,8 +76,7 @@ export default function Dashboard({
               Continue Training
             </button>
           </div>
-          <SoundRibbon />
-          <img src="/headphones.webp" alt="" />
+          <Turntable />
         </section>
         <section className="surface goal">
           <div className="row-title">
@@ -101,19 +100,6 @@ export default function Dashboard({
             {Math.floor(current.seconds / 60)} of {goal} minutes
           </p>
         </section>
-      </div>
-      <div className="stats-grid">
-        {stats.map(([label, value, icon, tone]) => (
-          <div key={label} className={"tone-" + tone}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-            <div className="tile-icon">
-              <Icon name={String(icon)} size={22} />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="dashboard-grid">
         <section className="surface recent">
           <div className="row-title">
             <h2>{recent.length ? "Recent tracks" : "Learning tracks"}</h2>
@@ -121,27 +107,41 @@ export default function Dashboard({
           </div>
           <TrackRows items={rows} start={start} results={history} levels={levels} />
         </section>
-        <section className="surface activity">
-          <div className="row-title">
-            <h2>Last 7 days</h2>
-            <button onClick={() => go("progress")}>Details</button>
-          </div>
-          <p>{week.reduce((n, d) => n + d.count, 0)} questions answered</p>
-          <div className="bars">
-            {week.map((d, i) => (
-              <div key={d.name} title={d.name + " · " + d.count + " answers"}>
-                <span>{d.count}</span>
-                <i
-                  style={{
-                    height: Math.max(3, (110 * d.count) / max),
-                    animationDelay: i * 0.065 + "s",
-                  }}
-                />
-                {d.name}
+        <div className="daily-details">
+          <div className="stats-grid">
+            {stats.map(([label, value, icon, tone]) => (
+              <div key={label} className={"tone-" + tone}>
+                <span>{label}</span>
+                <strong>{value}</strong>
+                <div className="tile-icon">
+                  <Icon name={String(icon)} size={22} />
+                </div>
               </div>
             ))}
           </div>
-        </section>
+
+          <section className="surface activity">
+            <div className="row-title">
+              <h2>Last 7 days</h2>
+              <button onClick={() => go("progress")}>Details</button>
+            </div>
+            <p>{week.reduce((n, d) => n + d.count, 0)} questions answered</p>
+            <div className="bars">
+              {week.map((d, i) => (
+                <div key={d.name} title={d.name + " · " + d.count + " answers"}>
+                  <span>{d.count}</span>
+                  <i
+                    style={{
+                      height: Math.max(3, (110 * d.count) / max),
+                      animationDelay: i * 0.065 + "s",
+                    }}
+                  />
+                  {d.name}
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
     </>
   );

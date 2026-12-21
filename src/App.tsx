@@ -15,6 +15,7 @@ import Stat from "./design-system/Stat";
 import Title from "./design-system/Title";
 import Shell from "./design-system/Shell";
 import Turntable from "./design-system/Turntable";
+import type { Audition } from "./features/PitchCover";
 import Frame from "./design-system/Frame";
 import Wave from "./design-system/Wave";
 
@@ -187,7 +188,7 @@ export default function App() {
   }
   function play(
     tones: number[][],
-    reference = false,
+    previewVoice: Audition | false = false,
     problem?: Question,
     bass = false,
     after?: () => void,
@@ -196,9 +197,9 @@ export default function App() {
     const id = generation.current;
     setPlaying(true);
     const harmony = problem?.track === "chords" || problem?.track === "progressions";
-    void sound(tones, reference ? instruments[0] : instrument, {
+    void sound(tones, previewVoice ? previewVoice.instrument : instrument, {
       bpm: problem ? Math.round((problem.bpm * tempo) / 100) : tempo,
-      volume,
+      volume: previewVoice ? previewVoice.volume : volume,
       harmony,
       bass,
       beats: problem?.beats,
@@ -214,6 +215,7 @@ export default function App() {
         }, duration);
       })
       .catch(() => {
+        if (id !== generation.current) return;
         setPlaying(false);
         setAudioError("Audio unavailable. Check your browser sound settings and try again.");
       });
@@ -445,7 +447,8 @@ export default function App() {
         go={go}
         theme={theme}
         toggle={toggle}
-        play={(tones) => play(tones, true)}
+        initialVolume={volume}
+        play={(tones, voice) => play(tones, voice ?? { instrument: instruments[0], volume })}
         stop={silence}
         error={audioError}
         playing={playing}

@@ -179,6 +179,14 @@ test("pitch player, color theme and reduced motion work together", async ({ page
   await expect(button(page, "Stop playback")).toBeVisible();
   await button(page, "Previous pitch").click();
   await expect(player).toContainText("261.63 Hz");
+  await player.getByLabel("Preview instrument").selectOption("Electric Piano");
+  await button(page, "Play F♯4").click();
+  await expect(player).toContainText("369.99 Hz");
+  await button(page, "Play F♯4").press("k");
+  await expect(player).toContainText("523.25 Hz");
+  await button(page, "Mute piano").click();
+  await button(page, "Unmute piano").click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await button(page, "Toggle color theme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator(".cans img")).toHaveJSProperty("complete", true);

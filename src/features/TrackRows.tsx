@@ -35,13 +35,31 @@ export default function TrackRows({
             <span className="tile-icon" aria-hidden="true">
               <span className="instrument" />
             </span>
-            <h3 className="min-w-[110px] flex-1 font-semibold">{t.name}</h3>
-            <div className="order-last w-full sm:order-none sm:w-36">
+            <div className="track-heading">
+              <h3 className="min-w-[110px] flex-1 font-semibold">{t.name}</h3>
+              {gates && <span>{t.desc}</span>}
+            </div>
+            <div className="track-score">
               <div className="mb-1.5 flex items-center justify-between gap-2 text-sm text-muted">
                 <span>Level {level} / 12</span>
-                <span>{score}%</span>
+                <span>
+                  {score}%{gates && (skills ? " mastery" : " accuracy")}
+                </span>
               </div>
-              <Meter value={score} label={`${t.name} ${skills ? "mastery" : "accuracy"}`} />
+              {gates && (
+                <div className="levels" aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, n) => (
+                    <i
+                      key={n}
+                      className={n < level ? "unlocked" : ""}
+                      style={{ animationDelay: n * 42 + "ms" }}
+                    />
+                  ))}
+                </div>
+              )}
+              {!gates && (
+                <Meter value={score} label={`${t.name} ${skills ? "mastery" : "accuracy"}`} />
+              )}
             </div>
             <button
               className={subtle}

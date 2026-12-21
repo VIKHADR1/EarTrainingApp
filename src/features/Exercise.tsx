@@ -73,7 +73,7 @@ export default function Exercise({
     <main
       id="main-content"
       key={q.questionId}
-      className="mx-auto w-full max-w-[1100px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9"
+      className="mx-auto w-full max-w-[820px] px-5 pt-6 pb-12 sm:px-8 sm:pt-9"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <button className={subtle} onClick={back}>
@@ -87,19 +87,17 @@ export default function Exercise({
         value={Math.round(((index + (feedback ? 1 : 0)) / total) * 100)}
         label="Session progress"
       />
-      <h1 className="mt-9 text-[clamp(1.8rem,5vw,3.1rem)] leading-[1.12] font-semibold tracking-[-.055em]">
-        {q.prompt}
-      </h1>
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] md:items-start md:gap-10">
+      <h1 className="mt-6 text-center leading-[1.15] font-semibold">{q.prompt}</h1>
+      <div className="mt-6 grid gap-5">
         <div
           data-playing={playing}
           className="sound-stage rounded-xl bg-stage px-4 py-6 text-center text-stage-ink sm:py-8"
         >
           <SoundRibbon />
-          <div className="mb-4 text-mist">
+          <div className="playback-wave text-mist">
             <Wave active={playing} />
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="playback-controls flex flex-wrap items-center justify-center gap-2">
             <button
               disabled={replayDisabled}
               onClick={() => listen()}
@@ -150,7 +148,7 @@ export default function Exercise({
           )}
         </div>
         {!feedback ? (
-          <div className="min-w-0 md:pt-2">
+          <div className="min-w-0">
             {isProgression && (
               <p className="mb-3 text-sm font-semibold">
                 Add the {id === "notes" ? "notes" : "chords"} in order.

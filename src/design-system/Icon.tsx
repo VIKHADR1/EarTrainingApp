@@ -1,4 +1,7 @@
 const paths: Record<string, string> = {
+  chevron: "m6 9 6 6 6-6",
+  speaker: "M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q7 7 0 14",
+  muted: "M3 9h4l5-4v14l-5-4H3Zm13 0 6 6m0-6-6 6",
   left: "m15 6-6 6 6 6",
   right: "m9 6 6 6-6 6",
   beamed: "M8 5l12-2v13a3 2 0 1 1-1-1.5V8L9 10v8a3 2 0 1 1-1-1.5Z",
