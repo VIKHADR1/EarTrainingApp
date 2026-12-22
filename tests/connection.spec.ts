@@ -2,9 +2,31 @@ import { expect, test } from "@playwright/test";
 
 const identity = { csrf: "test", catalog: [], registrationEnabled: true, settings: null };
 
+test("a tab left idle refreshes the token before sending a single preview request", async ({
+  page,
+}) => {
+  let reads = 0;
+  const writes: string[] = [];
+  await page.route("**/api/v1/bootstrap", (route) =>
+    route.fulfill({ json: { ...identity, csrf: "token-" + ++reads } }),
+  );
+  await page.route("**/api/v1/preview", (route) => {
+    writes.push(route.request().headers()["x-csrf-token"]);
+    return route.fulfill({ status: 503 });
+  });
+  await page.goto("/");
+  await expect.poll(() => reads).toBe(1);
+  await page.clock.setFixedTime(new Date(Date.now() + 120_000));
+  await page.getByRole("button", { name: "Try an exercise" }).first().click();
+  await expect.poll(() => writes).toEqual(["token-2"]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("public pages work during wake-up and signup resumes after connecting", async ({ page }) => {
   let release!: () => void;
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/api/v1/bootstrap", async (route) => {
     await gate;
     await route.fulfill({ json: identity });

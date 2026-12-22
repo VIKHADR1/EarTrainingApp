@@ -1,6 +1,8 @@
 # Security and boundaries
 
-Treat browser playback, response durations and all submitted values as untrusted. Spring Security uses a synchronized CSRF token from bootstrap, a rotated server session, HttpOnly SameSite=Lax cookies, and Secure cookies by default in the API. The local Compose profile disables Secure only for loopback HTTP. Use the TLS settings in DEPLOY.md before public exposure.
+Treat browser playback, response durations and all submitted values as untrusted. Spring Security uses a synchronized CSRF token from bootstrap and rotates the HttpOnly session cookie at sign-in. The same-origin default uses SameSite=Lax. The local Compose profile disables Secure only for loopback HTTP.
+
+The separate Render frontend uses credentialed requests with a Secure, SameSite=None, Partitioned session cookie. The API allows only the configured frontend and service origins for credentialed CORS. Keep the CSRF header on writes. Browser sessions may be separate across the static and fallback sites. Remove a trusted origin before giving up control of its hostname.
 
 Passwords use BCrypt cost 12 and an explicit 72-byte maximum. Sign-in uses one generic error and performs a dummy comparison for unknown accounts. A signup success necessarily creates a session. Duplicate registration uses the generic denial. Password reset links expire after 30 minutes, use random tokens with only a digest stored, and arrive via configured SMTP. A password change increments the account version, revoking other sessions. No password or token belongs in logs. The application generates request IDs and audits failed authentication, request bursts and settings changes without request bodies.
 

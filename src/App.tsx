@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Result, type Question, type Kind, type Settings } from "./api/client";
+import { api, SessionChanged, type Result, type Question, type Kind, type Settings } from "./api/client";
 import { acc, avg } from "./features/stats";
 import { instruments, sound, stop, unlock, preload } from "./audio/player";
 import type { FormEvent, ReactNode } from "react";
@@ -53,6 +53,7 @@ export default function App() {
   );
   const [page, setPage] = useState(resetToken ? "reset" : "landing");
   const [destination, setDestination] = useState<string | null>(null);
+  const [sessionChanged, setSessionChanged] = useState(false);
   const connecting = !bootstrap.data && (!!destination || page === "reset");
   const [profile, setProfile] = useState<Settings>({
     name: "",
@@ -171,6 +172,7 @@ export default function App() {
     try {
       await action();
     } catch (error) {
+      if (error instanceof SessionChanged) setSessionChanged(true);
       setNotice(error instanceof Error ? error.message : "Please try again.");
     } finally {
       locked.current = false;
@@ -1295,7 +1297,15 @@ export default function App() {
           } : undefined}
         />
       )}
-      {((!signing && notice) || (signed && progress.isError)) && (
+      {sessionChanged && (
+        <ConnectionDialog
+          connecting
+          failed
+          sessionChanged
+          onRetry={() => location.reload()}
+        />
+      )}
+      {((!signing && notice) || (signed && progress.isError)) && !sessionChanged && (
         <div
           role="status"
           className="app-notice fixed inset-x-4 top-2 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl px-4 py-1 text-sm sm:top-4"

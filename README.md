@@ -17,7 +17,13 @@ Audio plays in your browser. The app does not require an external audio service.
 
 ## Deployment
 
-The production deployment uses a single Docker-based Render web service and a Neon PostgreSQL database. The repository includes a Render Blueprint at [`render.yaml`](render.yaml). The Render container builds the Vite frontend and Spring Boot API, then serves the frontend and proxies `/api/*` to the API through Caddy.
+Share [Aural on the static CDN](https://aural-practice.onrender.com). The Render static site serves the public pages, fonts and audio samples directly from `dist`. It builds from `main` with Node 22, pnpm 10.34.3, `pnpm install --frozen-lockfile` and `pnpm run build`. Set `VITE_API_ORIGIN=https://aural-ear-training.onrender.com` at build time. Never put credentials in Vite variables.
+
+The Spring Boot API runs on the Docker web service from `deploy/render-free` with Neon PostgreSQL. Its original URL also serves a same-origin fallback copy of the app. The [Blueprint](render.yaml) describes the Docker service. The static site is managed separately in Render. Verify the deployed commit on each service after publishing.
+
+For a different deployment, set `AURAL_FRONTEND` on the Docker service to the exact HTTPS static origin without a trailing slash. This enables credentialed API requests and routes reset links to the frontend. The current production pair is configured in `render-start.sh`. Remove that trusted origin before releasing its domain. Local Vite and Docker use same-origin requests by default.
+
+On page load the browser requests the session in the background. Public browsing and the pitch player work independently. Server actions wait for the session and can be retried if the connection fails. Run `pnpm exec playwright test tests/connection.spec.ts` against a local preview to simulate delayed and failed connections.
 
 ### Configure Render and Neon
 

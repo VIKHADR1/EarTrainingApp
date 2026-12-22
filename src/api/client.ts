@@ -16,27 +16,45 @@ const client = createClient<paths>({
   }),
 });
 let csrf = "";
+let lastResponse = 0;
+let accountEmail: string | undefined;
+export class SessionChanged extends Error {
+  constructor() {
+    super("Your session changed. Refresh to continue.");
+  }
+}
 let pending: Promise<Schema["Bootstrap"]> | undefined;
 function bootstrap() {
   return pending ??= client.GET("/bootstrap").then(({ data }) => {
     csrf = data!.csrf;
+    accountEmail = data!.settings?.email;
     return data!;
   }).finally(() => { pending = undefined; });
 }
 client.use({
   async onRequest({ request }) {
     if (request.method === "GET") return;
-    if (!csrf || pending) await bootstrap();
+    // An idle tab can outlive the server's in-memory session. Refresh the
+    // token on demand, without sending keep-alive traffic or replaying writes.
+    if (!csrf || pending || Date.now() - lastResponse > 60_000) {
+      const previous = accountEmail;
+      await bootstrap();
+      if (previous !== accountEmail) throw new SessionChanged();
+    }
     request.headers.set("X-CSRF-TOKEN", csrf);
   },
   async onResponse({ response }) {
-    if (response.ok && !response.headers.get("content-type")?.includes("text/html"))
+    if (response.ok && !response.headers.get("content-type")?.includes("text/html")) {
+      lastResponse = Date.now();
       return response;
+    }
     if (response.status === 403) csrf = "";
     const error = await response
       .clone()
       .json()
       .catch(() => null);
+    if (accountEmail && (error?.title === "Sign in required" || response.status === 403))
+      throw new SessionChanged();
     const fallback =
       response.status === 401
         ? "Sign in again to continue."
