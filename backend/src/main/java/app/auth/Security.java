@@ -13,6 +13,9 @@ import org.springframework.security.web.context.*;
 import org.springframework.security.web.csrf.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 public class Security {
@@ -22,7 +25,19 @@ public class Security {
     }
     @Bean BCryptPasswordEncoder encoder(){return new BCryptPasswordEncoder(12);}
     @Bean SecurityContextRepository contexts(){return new HttpSessionSecurityContextRepository();}
-    @Bean SecurityFilterChain chain(HttpSecurity http,SecurityContextRepository repo,Accounts accounts) throws Exception {
+    @Bean SecurityFilterChain chain(HttpSecurity http,SecurityContextRepository repo,Accounts accounts,
+            @Value("${aural.frontend:}") String frontend,@Value("${aural.origin}") String origin) throws Exception {
+        if(!frontend.isBlank()){
+            var config=new CorsConfiguration();
+            config.setAllowedOrigins(List.of(frontend,origin));
+            config.setAllowedMethods(List.of("GET","POST","PUT"));
+            config.setAllowedHeaders(List.of("Content-Type","X-CSRF-TOKEN","Idempotency-Key"));
+            config.setAllowCredentials(true);
+            config.setMaxAge(600L);
+            var source=new UrlBasedCorsConfigurationSource();
+            source.registerCorsConfiguration("/api/v1/**",config);
+            http.cors(c->c.configurationSource(source));
+        }
         http.securityContext(c->c.securityContextRepository(repo))
             .csrf(c->c.csrfTokenRepository(new HttpSessionCsrfTokenRepository()))
             .requestCache(c->c.disable())

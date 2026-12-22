@@ -13,7 +13,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"server.servlet.session.cookie.secure=false","logging.structured.format.console=","aural.signup.enabled=true"})
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"server.servlet.session.cookie.secure=false","logging.structured.format.console=","aural.signup.enabled=true","aural.frontend=https://frontend.example.test"})
 class ApiTest {
     static PostgreSQLContainer pg;
     @DynamicPropertySource static void database(DynamicPropertyRegistry props){
@@ -57,6 +57,25 @@ class ApiTest {
             post("auth/signup",Map.of("name","Test","zone","Asia/Bangkok","email",UUID.randomUUID()+"@example.test","password",UUID.randomUUID().toString(),"acceptedTerms",true));
             assertNotEquals(cookie,cookies.getCookieStore().getCookies().getFirst().getValue());
             return get("bootstrap").get("catalog");
+        }
+    }
+    @Test void onlyConfiguredFrontendCanSendCredentialedRequests()throws Exception{
+        var http=HttpClient.newHttpClient();
+        for(String origin:List.of("https://frontend.example.test","https://other.example.test")){
+            var req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/v1/preview"))
+                .header("Origin",origin)
+                .header("Access-Control-Request-Method","POST")
+                .header("Access-Control-Request-Headers","content-type,x-csrf-token,idempotency-key")
+                .method("OPTIONS",HttpRequest.BodyPublishers.noBody()).build();
+            var res=http.send(req,HttpResponse.BodyHandlers.discarding());
+            if(origin.equals("https://frontend.example.test")){
+                assertEquals(200,res.statusCode());
+                assertEquals(origin,res.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
+                assertEquals("true",res.headers().firstValue("Access-Control-Allow-Credentials").orElseThrow());
+            }else{
+                assertEquals(403,res.statusCode());
+                assertTrue(res.headers().firstValue("Access-Control-Allow-Origin").isEmpty());
+            }
         }
     }
     @Test void profileOwnershipAndValidation()throws Exception{

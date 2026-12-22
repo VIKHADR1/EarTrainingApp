@@ -42,7 +42,7 @@ public class Identity {
     @Value("${aural.signup.enabled:false}") boolean signupEnabled;
     @Value("${aural.terms.version:2026-12-22-draft}") String termsVersion;
     @Value("${aural.privacy.version:2026-12-22-draft}") String privacyNoticeVersion;
-    @Value("${aural.origin}") String origin;
+    @Value("${aural.frontend:${aural.origin}}") String origin;
     @Value("${aural.from}") String from;
 
     public Identity(Accounts accounts,BCryptPasswordEncoder passwords,SecurityContextRepository contexts,
