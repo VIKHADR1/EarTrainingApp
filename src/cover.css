@@ -1144,7 +1144,8 @@ button[aria-label="Toggle color theme"]:hover svg {
   min-height: 100px;
   font-size: 17px;
 }
-.review-band button:hover {
+.review-band button:hover,
+.review-band button[aria-pressed="true"] {
   background: var(--brand);
   color: white;
 }

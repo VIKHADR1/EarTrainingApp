@@ -36,6 +36,13 @@ test("public pages work during wake-up and signup resumes after connecting", asy
   await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Next pitch" }).click();
   await expect(page.getByRole("group", { name: "Pitch player" })).toContainText("293.66 Hz");
+  for (const name of ["How it works", "Inside a lesson", "Your daily practice", "Build up to level 12"]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  const minor = page.getByRole("button", { name: /C minor/ });
+  await minor.click();
+  await expect(minor).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "Try an exercise" }).first().click();
   await expect(dialog).toContainText("Connecting to Aural");
   await dialog.getByRole("button", { name: "Keep browsing" }).click();

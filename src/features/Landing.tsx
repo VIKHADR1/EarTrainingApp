@@ -249,8 +249,7 @@ export default function Landing({
                 </div>
                 {!signed && !registrationEnabled && (
                   <p className="mt-4 max-w-md text-sm text-muted">
-                    New account creation is paused. You can still try an exercise.
-                    You can try a lesson without an account.
+                    New account creation is paused. You can still try a lesson without an account.
                   </p>
                 )}
               </div>
@@ -309,10 +308,10 @@ export default function Landing({
             <section className="lesson-demo reveal">
               <div className="wide duo">
                 <div>
-                  <Heading>{home ? "Hear it for yourself" : "How it works"}</Heading>
+                  <Heading>How it works</Heading>
                   <p>
-                    Two notes can sound close together or far apart. That distance is called an
-                    interval. Switch between these examples and listen for the change.
+                    The distance between two notes is called an interval. Play the perfect fifth,
+                    then the major third. Both start on C. Can you hear which jump is bigger?
                   </p>
                   <button className={primary} onClick={() => go("preview:intervals")}>
                     Try intervals
@@ -358,82 +357,84 @@ export default function Landing({
                 </div>
               </div>
             </section>
-            {!home && (
-              <>
-                <section className="wide zone reveal steps">
-                  <h2>Inside a lesson</h2>
-                  {about.map(([title, description, icon]) => (
-                    <article key={title}>
-                      <Icon name={icon} size={25} />
-                      <h3>{title}</h3>
-                      <p>{description}</p>
-                    </article>
+            <section className="wide zone reveal steps">
+              <h2>Inside a lesson</h2>
+              {about.map(([title, description, icon]) => (
+                <article key={title}>
+                  <Icon name={icon} size={25} />
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </article>
+              ))}
+            </section>
+            <section className="plan-section reveal">
+              <div className="wide duo">
+                <div className="plan-score">
+                  {[
+                    ["Pitch memory", 2],
+                    ["Notes, octaves & intervals", 5],
+                    ["Chords & progressions", 5],
+                  ].map(([title, n]) => (
+                    <div key={title}>
+                      <strong>{title}</strong>
+                      <span>{n} questions</span>
+                    </div>
                   ))}
-                </section>
-                <section className="plan-section reveal">
-                  <div className="wide duo">
-                    <div className="plan-score">
-                      {[
-                        ["Pitch memory", 2],
-                        ["Notes, octaves & intervals", 5],
-                        ["Chords & progressions", 5],
-                      ].map(([title, n]) => (
-                        <div key={title}>
-                          <strong>{title}</strong>
-                          <span>{n} questions</span>
-                        </div>
-                      ))}
-                    </div>
-                    <div>
-                      <h2>Your daily practice</h2>
-                      <p>
-                        Start with pitch memory while your ears are fresh. Then work through two
-                        sets of five questions chosen from your listening history.
-                      </p>
-                    </div>
-                  </div>
-                </section>
-                <section className="wide zone duo reveal">
-                  <div>
-                    <h2>Build up to level 12</h2>
-                    <p>
-                      Get six of your last ten answers right to move past level 1. At level 5, aim
-                      for 16 out of 20 across two practice days.
-                    </p>
-                  </div>
-                  <div className="stairs" aria-hidden="true">
-                    {Array.from({ length: 12 }, (_, i) => (
-                      <i key={i} style={{ height: 28 + i * 11, transitionDelay: i * 45 + "ms" }}>
-                        {i + 1}
-                      </i>
-                    ))}
-                  </div>
-                </section>
-                <section className="review-band reveal">
-                  <div className="wide duo">
-                    <div>
-                      <h2>Replay a tricky pair</h2>
-                      <p>
-                        Confusing major and minor chords? Play them back to back. Listen for the
-                        middle note moving down one semitone.
-                      </p>
-                    </div>
-                    <div className="actions">
-                      {["C major", "C minor"].map((label, i) => (
-                        <button
-                          key={label}
-                          onClick={() => listen(label, [[60, 64 - i, 67]])}
-                          className={secondary}
-                        >
-                          <Icon name={playing && sound === label ? "pause" : "play"} size={16} />
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </section>
-              </>
-            )}
+                </div>
+                <div>
+                  <h2>Your daily practice</h2>
+                  <p>
+                    Start with two pitch memory questions. Aural uses your listening history
+                    to choose the next ten, split between notes and harmony.
+                  </p>
+                </div>
+              </div>
+            </section>
+            <section className="wide zone duo reveal">
+              <div>
+                <h2>Build up to level 12</h2>
+                <p>
+                  Get six of your last ten answers right without hints to move past level 1. At level 5, aim
+                  for 16 out of 20 across two practice days.
+                </p>
+              </div>
+              <div className="stairs" aria-hidden="true">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <i key={i} style={{ height: 28 + i * 11, transitionDelay: i * 45 + "ms" }}>
+                    {i + 1}
+                  </i>
+                ))}
+              </div>
+            </section>
+            <section className="review-band reveal">
+              <div className="wide duo">
+                <div>
+                  <h2>Hear major turn into minor</h2>
+                  <p>
+                    Play C major, then C minor. The outer notes stay the same while the middle
+                    note drops one semitone, from E to E♭.
+                  </p>
+                </div>
+                <div className="actions">
+                  {["C major", "C minor"].map((label, i) => (
+                    <button
+                      key={label}
+                      aria-pressed={playing && sound === label}
+                      onClick={() => listen(label, [[60, 64 - i, 67]])}
+                      className={secondary}
+                    >
+                      <Icon name={playing && sound === label ? "pause" : "play"} size={16} />
+                      <span>
+                        {label}
+                        <span className="block text-sm font-normal">
+                          C · <strong>{i === 0 ? "E" : "E♭"}</strong> · G
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
           </>
         )}
         {(home || page === "faq") && (
