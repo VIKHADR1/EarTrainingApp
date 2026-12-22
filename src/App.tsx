@@ -375,7 +375,6 @@ export default function App() {
         name: String(form.get("name") || ""),
         zone,
         acceptedTerms: page === "signup" && form.get("acceptedTerms") === "on",
-        confirmedAdult: page === "signup" && form.get("confirmedAdult") === "on",
       });
       cache.setQueryData(["identity"], identity);
       const saved = identity.settings!;
@@ -477,9 +476,7 @@ export default function App() {
               <section className="mt-7 space-y-4" role="status">
                 <p className="font-semibold">New account creation is paused.</p>
                 <p className="text-sm text-muted">
-                  Child privacy and safety safeguards, including age and parent or guardian rules,
-                  must be finalized before registration opens. Existing account holders can still
-                  sign in.
+                  Existing account holders can still sign in.
                 </p>
                 <p className="text-sm text-muted">
                   Review the{" "}
@@ -554,17 +551,6 @@ export default function App() {
                   <p className="rounded-lg bg-wash p-3 text-sm" role="status">
                     {notice}
                   </p>
-                )}
-                {page === "signup" && (
-                  <label className="flex items-start gap-3 text-sm">
-                    <input
-                      className="mt-1 h-4 w-4 accent-accent"
-                      type="checkbox"
-                      name="confirmedAdult"
-                      required
-                    />
-                    I confirm that I am an adult where I live.
-                  </label>
                 )}
                 {page === "signup" && (
                   <label className="flex items-start gap-3 text-sm">

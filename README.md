@@ -40,7 +40,7 @@ The checked-in Blueprint currently selects Render's `free` plan in the Singapore
 
 ### Accounts, email, and public launch
 
-Account registration is **disabled by default**. Visitors can use the preview; existing users can sign in. The application currently reports that registration is paused while child privacy and safety safeguards are finalized. Do not set `AURAL_SIGNUP_ENABLED=true` for a public launch until the operator has reviewed and finalized the applicable safeguards, Terms of Use, Privacy Notice, and intended regions. Registration is restricted to adults.
+Account registration is **disabled by default**. Visitors can use the preview; existing users can sign in. When registration is enabled, people of all ages can create accounts without providing an age or birth date. Do not set `AURAL_SIGNUP_ENABLED=true` for a public launch until the operator has reviewed and finalized the applicable safeguards, Terms of Use, Privacy Notice, and intended regions.
 
 When registration is approved, configure:
 

@@ -40,8 +40,8 @@ public class Identity {
     final Clock clock;
     final String dummy;
     @Value("${aural.signup.enabled:false}") boolean signupEnabled;
-    @Value("${aural.terms.version:2026-12-20-draft}") String termsVersion;
-    @Value("${aural.privacy.version:2026-12-20-draft}") String privacyNoticeVersion;
+    @Value("${aural.terms.version:2026-12-22-draft}") String termsVersion;
+    @Value("${aural.privacy.version:2026-12-22-draft}") String privacyNoticeVersion;
     @Value("${aural.origin}") String origin;
     @Value("${aural.from}") String from;
 
@@ -61,7 +61,7 @@ public class Identity {
         @Pattern(regexp="Grand Piano|Electric Piano|Acoustic Guitar|Nylon Guitar|Clean Electric Guitar") String playback,
         Boolean drums, Boolean pick) {}
     public record Credentials(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(min=8,max=72) String password,
-                              @Size(max=80) String name,@Size(max=64) String zone,Boolean acceptedTerms,Boolean confirmedAdult) {}
+                              @Size(max=80) String name,@Size(max=64) String zone,Boolean acceptedTerms) {}
     record EmailOnly(@Email @NotBlank @Size(max=254) String email) {}
     record Reset(@NotBlank @Size(max=120) String token,@NotBlank @Size(min=8,max=72) String password) {}
     record Change(@NotBlank @Size(max=72) String current,@NotBlank @Size(min=8,max=72) String password) {}
@@ -101,9 +101,7 @@ public class Identity {
     @PostMapping("/auth/signup")
     Settings signup(@Valid @RequestBody Credentials c,HttpServletRequest req,HttpServletResponse res){
         if(!signupEnabled)throw new ResponseStatusException(SERVICE_UNAVAILABLE,
-            "Account creation is paused while child privacy and safety safeguards are finalized.");
-        if(!Boolean.TRUE.equals(c.confirmedAdult()))throw new ResponseStatusException(BAD_REQUEST,
-            "Account registration is currently available to adults only.");
+            "Account creation is paused.");
         if(!Boolean.TRUE.equals(c.acceptedTerms()))throw new ResponseStatusException(BAD_REQUEST,
             "Accept the Terms of Use and acknowledge the Privacy Notice to create an account.");
         throttle(c.email,req);valid(c.password);

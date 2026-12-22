@@ -29,10 +29,11 @@ test("account, placement, daily practice, all tracks, audio settings and saved p
   const password = randomUUID();
   await page.goto("/");
   await button(page, "Start Training").first().click();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await expect(page.getByRole("checkbox")).toHaveAccessibleName(/I agree to the Terms of Use/);
   await page.getByLabel("Name").fill("Test player");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByLabel(/I confirm that I am an adult/).check();
   await page.getByLabel(/I agree to the/).check();
   await button(page, "Create Account").click();
   for (let i = 0; i < 3; i++) await button(page, "Continue").click();

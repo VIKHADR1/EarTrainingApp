@@ -44,7 +44,6 @@ components:
         password: { type: string }
         zone: { type: string }
         acceptedTerms: { type: boolean }
-        confirmedAdult: { type: boolean }
     EmailOnly:
       type: object
       additionalProperties: false

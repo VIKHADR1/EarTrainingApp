@@ -15,7 +15,7 @@ class IdentityRegistrationTest {
         var clock=Clock.systemUTC();
         var identity=new Identity(null,new BCryptPasswordEncoder(),null,null,new Limits(clock),null,clock);
         identity.signupEnabled=false;
-        var credentials=new Identity.Credentials("player@example.test","password123","Player","Asia/Bangkok",true,true);
+        var credentials=new Identity.Credentials("player@example.test","password123","Player","Asia/Bangkok",true);
 
         var error=assertThrows(ResponseStatusException.class,()->identity.signup(
             credentials,new MockHttpServletRequest(),new MockHttpServletResponse()));

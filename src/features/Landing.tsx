@@ -249,7 +249,7 @@ export default function Landing({
                 </div>
                 {!signed && !registrationEnabled && (
                   <p className="mt-4 max-w-md text-sm text-muted">
-                    New accounts are paused while child privacy and safety safeguards are finalized.
+                    New account creation is paused. You can still try an exercise.
                     You can try a lesson without an account.
                   </p>
                 )}
@@ -449,7 +449,7 @@ export default function Landing({
         )}
         {page === "privacy" && (
           <section className="legal-page wide zone">
-            <p className="legal-draft">Draft for review · Version 2026-12-21-adult-draft</p>
+            <p className="legal-draft">Draft for review · Version 2026-12-22-draft</p>
             <h1>Privacy Notice</h1>
             <p>
               This draft describes the current Aural app. It is not legal advice. Before launch, the
@@ -507,10 +507,10 @@ export default function Landing({
               applicable law and identity verification. The operator must define and implement a
               retention and deletion process before public launch.
             </p>
-            <h2>Children and legal regions</h2>
+            <h2>Age and service regions</h2>
             <p>
-              Registration is limited to adults. We ask you to confirm adult status where you live
-              without collecting a birth date. Guest exercises are available without an account.
+              People of all ages can practice and register. We do not ask for your age or birth date.
+              You can try exercises without an account.
             </p>
             <p>
               The operator is based in Thailand; the countries where the service will be offered are
@@ -528,7 +528,7 @@ export default function Landing({
         )}
         {page === "terms" && (
           <section className="legal-page wide zone">
-            <p className="legal-draft">Draft for review · Version 2026-12-21-adult-draft</p>
+            <p className="legal-draft">Draft for review · Version 2026-12-22-draft</p>
             <h1>Terms of Use</h1>
             <p>
               These draft terms need review and completion before account registration or public
@@ -541,10 +541,10 @@ export default function Landing({
               and saved practice progress. It is a practice tool, not a formal credential,
               professional assessment, or guarantee of musical results.
             </p>
-            <h2>Accounts and children</h2>
+            <h2>Accounts</h2>
             <p>
-              You must be an adult where you live to register. Keep your sign-in details secure and
-              provide accurate account information. Child accounts are unavailable.
+              People of all ages can register. Keep your sign-in details secure and provide accurate
+              account information.
             </p>
             <h2>Acceptable use and submitted content</h2>
             <p>
@@ -581,7 +581,7 @@ export default function Landing({
         {page === "cookies" && (
           <section className="legal-page wide zone">
             <p className="legal-draft">
-              Draft for review · Version 2026-12-20-draft · Essential storage only
+              Draft for review · Version 2026-12-22-draft · Essential storage only
             </p>
             <h1>Cookie Policy</h1>
             <p>
