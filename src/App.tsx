@@ -18,6 +18,7 @@ import Turntable from "./design-system/Turntable";
 import type { Audition } from "./features/PitchCover";
 import Frame from "./design-system/Frame";
 import Wave from "./design-system/Wave";
+import ConnectionDialog from "./design-system/ConnectionDialog";
 
 import Exercise from "./features/Exercise";
 import TrackRows from "./features/TrackRows";
@@ -34,7 +35,8 @@ export default function App() {
   const bootstrap = useQuery({
     queryKey: ["identity"],
     queryFn: api.bootstrap,
-    retry: 1,
+    retry: 2,
+    networkMode: "always",
     staleTime: Infinity,
   });
   const signed = !!bootstrap.data?.settings;
@@ -50,6 +52,8 @@ export default function App() {
     location.hash.startsWith("#reset=") ? location.hash.slice(7) : "",
   );
   const [page, setPage] = useState(resetToken ? "reset" : "landing");
+  const [destination, setDestination] = useState<string | null>(null);
+  const connecting = !bootstrap.data && (!!destination || page === "reset");
   const [profile, setProfile] = useState<Settings>({
     name: "",
     email: "",
@@ -131,11 +135,18 @@ export default function App() {
     if (!bootstrap.data || booted.current) return;
     booted.current = true;
     const saved = bootstrap.data.settings;
-    if (saved) {
-      accept(saved);
-      if (!resetToken) setPage(saved.onboarded ? "dashboard" : "onboarding");
+    if (saved) accept(saved);
+    if (destination) {
+      setDestination(null);
+      if (saved && !destination.startsWith("preview:")) {
+        setPage(saved.onboarded ? "dashboard" : "onboarding");
+      } else {
+        go(destination);
+      }
+    } else if (saved && !resetToken && !location.hash) {
+      setPage(saved.onboarded ? "dashboard" : "onboarding");
     }
-  }, [bootstrap.data, resetToken]);
+  }, [bootstrap.data, resetToken, destination]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -174,6 +185,12 @@ export default function App() {
     setAudioError("");
   }
   function go(p: string) {
+    if (!bootstrap.data && page === "landing" && p !== "landing") {
+      silence();
+      setDestination(p);
+      if (bootstrap.isError) void bootstrap.refetch();
+      return;
+    }
     if (p.startsWith("preview:")) {
       start(p.split(":")[1], "preview");
       return;
@@ -452,7 +469,7 @@ export default function App() {
         error={audioError}
         playing={playing}
         start={startFlow}
-        registrationEnabled={registrationEnabled || bootstrap.isPending}
+        registrationEnabled={registrationEnabled || !bootstrap.data}
       />
     );
   else if (signing)
@@ -470,9 +487,7 @@ export default function App() {
                     : "Reset your password"
               }
             />
-            {page === "signup" && bootstrap.isPending ? (
-              <p role="status">Checking registration availability…</p>
-            ) : page === "signup" && !registrationEnabled ? (
+            {page === "signup" && !registrationEnabled ? (
               <section className="mt-7 space-y-4" role="status">
                 <p className="font-semibold">New account creation is paused.</p>
                 <p className="text-sm text-muted">
@@ -1269,19 +1284,23 @@ export default function App() {
       >
         {view}
       </div>
-      {busy && (
-        <div
-          className="fixed top-0 left-0 z-50 h-1 w-full animate-pulse bg-brand"
-          role="status"
-          aria-label="Loading"
+      {(connecting || busy || (signed && page === "dashboard" && progress.isLoading)) && (
+        <ConnectionDialog
+          connecting={connecting}
+          failed={connecting && bootstrap.isError}
+          onRetry={() => void bootstrap.refetch()}
+          onBack={connecting ? () => {
+            setDestination(null);
+            if (page !== "landing") go("landing");
+          } : undefined}
         />
       )}
-      {((!signing && notice) || bootstrap.isError || (signed && progress.isError)) && (
+      {((!signing && notice) || (signed && progress.isError)) && (
         <div
           role="status"
           className="app-notice fixed inset-x-4 top-2 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl px-4 py-1 text-sm sm:top-4"
         >
-          {notice || bootstrap.error?.message || progress.error?.message}
+          {notice || progress.error?.message}
           {notice ? (
             <button className={subtle} onClick={() => setNotice("")}>
               Dismiss

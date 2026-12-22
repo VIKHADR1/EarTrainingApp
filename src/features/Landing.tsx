@@ -591,8 +591,10 @@ export default function Landing({
             <h2>Strictly necessary session cookie</h2>
             <p>
               The API sets an <code>AURAL_SESSION</code> cookie to keep an account signed in. It is
-              HttpOnly and SameSite=Lax; production deployments should use HTTPS so it is Secure.
-              The server session expires after 12 hours. Signing out invalidates the session.
+              HttpOnly. On the hosted app, the browser sends it over HTTPS to the separate practice
+              server. The cookie uses SameSite=None and Partitioned to keep it scoped to this site
+              in supporting browsers. Signing out invalidates the session. Inactive sessions expire
+              after 12 hours and may end sooner if the server restarts.
             </p>
             <h2>Browser storage</h2>
             <p>

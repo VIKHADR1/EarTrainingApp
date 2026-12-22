@@ -7,7 +7,14 @@ export type Settings = Schema["Settings"];
 export type Kind = Schema["Kind"];
 export type Progress = Schema["Progress"];
 
-const client = createClient<paths>({ baseUrl: "/api/v1", credentials: "same-origin" });
+export const apiOrigin = import.meta.env.VITE_API_ORIGIN || "";
+const client = createClient<paths>({
+  baseUrl: apiOrigin + "/api/v1",
+  credentials: "include",
+  fetch: (request) => fetch(request, {
+    signal: AbortSignal.timeout(request.url.endsWith("/bootstrap") ? 30000 : 90000),
+  }),
+});
 let csrf = "";
 let pending: Promise<Schema["Bootstrap"]> | undefined;
 function bootstrap() {
@@ -25,6 +32,7 @@ client.use({
   async onResponse({ response }) {
     if (response.ok && !response.headers.get("content-type")?.includes("text/html"))
       return response;
+    if (response.status === 403) csrf = "";
     const error = await response
       .clone()
       .json()

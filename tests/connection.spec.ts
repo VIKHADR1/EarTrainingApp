@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+
+const identity = { csrf: "test", catalog: [], registrationEnabled: true, settings: null };
+
+test("public pages work during wake-up and signup resumes after connecting", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/v1/bootstrap", async (route) => {
+    await gate;
+    await route.fulfill({ json: identity });
+  });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Next pitch" }).click();
+  await expect(page.getByRole("group", { name: "Pitch player" })).toContainText("293.66 Hz");
+  await page.getByRole("button", { name: "Try an exercise" }).first().click();
+  await expect(dialog).toContainText("Connecting to Aural");
+  await dialog.getByRole("button", { name: "Keep browsing" }).click();
+  await page.getByRole("link", { name: "View all tracks" }).click();
+  await expect(page.locator(".library .tile")).toHaveCount(7);
+  await page.getByRole("button", { name: "Start Training" }).first().click();
+  await expect(dialog).toBeVisible();
+  release();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("a failed wake-up can be retried without reloading", async ({ page }) => {
+  let online = false;
+  await page.route("**/api/v1/bootstrap", (route) =>
+    online ? route.fulfill({ json: identity }) : route.fulfill({ status: 503 }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start Training" }).first().click();
+  const retry = page.getByRole("button", { name: "Try again", exact: true });
+  await expect(retry).toBeVisible({ timeout: 12000 });
+  online = true;
+  await retry.click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
